@@ -27,6 +27,7 @@ import { probeRawNiceIdentity } from './probeRawNiceIdentity';
 import { probeRawNiceMaterials } from './probeRawNiceMaterials';
 import { probeRawNiceVocabulary } from './probeRawNiceVocabulary';
 import { probeRawNiceFunctionValues } from './probeSkillValues';
+import { auditReplayColumnPolicy } from './replayColumnPolicy';
 import { attestReplayBytes } from './replayAttestation';
 import { auditRawVocabulary } from './rawVocabulary';
 
@@ -34,7 +35,7 @@ const run = promisify(execFile);
 const fullCommit = /^[a-f0-9]{40}$/;
 const fullDigest = /^[a-f0-9]{64}$/;
 const replayMarkerSchema = z.strictObject({
-  format: z.literal('fgo-lab-atlas-replay-v1'),
+  format: z.literal('fgo-lab-atlas-replay-v2'),
   rawCommit: z.string().regex(/^[a-f0-9]{40}$/),
   exporterCommit: z.string().regex(/^[a-f0-9]{40}$/),
   referenceIds: z.array(z.number().int().positive()),
@@ -42,7 +43,10 @@ const replayMarkerSchema = z.strictObject({
     servants: z.number().int().nonnegative(),
     craftEssences: z.number().int().nonnegative(),
     references: z.number().int().nonnegative(),
-    ignoredRawColumns: z.record(z.string(), z.array(z.string())),
+    loadedColumns: z.record(
+      z.string().regex(/^[A-Za-z][A-Za-z0-9]*$/),
+      z.array(z.string().min(1)).nonempty(),
+    ),
   }),
 });
 
@@ -115,6 +119,13 @@ export async function issueCandidateCertificate(input: {
     replayMarker.result.references !== replay.referencedSkills.length
   )
     throw new TypeError('certificate_issuer:replay_reference_mismatch');
+  if (await git(input.rawRepo, 'status', '--porcelain', '--untracked-files=all', '--', 'master'))
+    throw new TypeError('certificate_issuer:dirty_raw_master');
+  await auditReplayColumnPolicy({
+    rawMaster: join(input.rawRepo, 'master'),
+    publishedServantsPath: join(input.observedDirectory, 'nice_servant.json'),
+    loadedColumns: replayMarker.result.loadedColumns,
+  });
   const rawVocabulary = await auditRawVocabulary({
     repo: input.rawRepo,
     revision: input.rawCommit,
