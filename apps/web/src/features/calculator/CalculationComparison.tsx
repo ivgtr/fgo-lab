@@ -20,10 +20,40 @@ const signedNumberFormatter = new Intl.NumberFormat('ja-JP', {
   signDisplay: 'exceptZero',
 });
 
+const provisionalLabels = new Map([
+  ['effect-operation:attackBuff', '攻撃力アップの計算'],
+  ['effect-operation:cardBuff', 'カード性能アップの計算'],
+  ['effect-operation:npDamageBuff', '宝具威力アップの計算'],
+  ['effect-operation:eventDamageBuff', 'イベント威力アップの計算'],
+  ['effect-operation:specialDamageBuff', '特攻状態の計算'],
+  ['effect-operation:powerMod', '威力補正の計算'],
+  ['effect-operation:flatDamage', '固定ダメージの計算'],
+  ['effect-operation:ignoreDefense', '防御力無視の処理'],
+  ['effect-operation:ignoreDamageCut', 'ダメージカット無視の処理'],
+  ['effect-operation:npDamageBuffRate', '宝具威力アップ倍率の補正'],
+  ['effect-operation:npVariantSelection', '宝具の形態・派生の選択'],
+  ['input:manual-final-modifiers', '手入力の最終補正'],
+]);
+
+function provisionalReasons(candidate: ComparisonSnapshot): string[] {
+  if (candidate.precision !== 'approximate') return [];
+  return candidate.result.evidence
+    .filter(({ status }) => status === 'provisional')
+    .map(({ key, subject }) => provisionalLabels.get(key) ?? subject);
+}
+
 export function CalculationComparison({ current }: { current: ComparisonSnapshot }) {
   const [baseline, setBaseline] = useState<ComparisonSnapshot | null>(null);
   const heading = useId();
   const block = baseline ? comparisonDifferenceBlock(baseline, current) : null;
+  const reasons = baseline
+    ? (
+        [
+          ['A', provisionalReasons(baseline)],
+          ['B', provisionalReasons(current)],
+        ] as const
+      ).filter(([, items]) => items.length > 0)
+    : [];
 
   return (
     <section className="calculation-comparison" aria-labelledby={heading}>
@@ -41,6 +71,15 @@ export function CalculationComparison({ current }: { current: ComparisonSnapshot
         <>
           <p>今の条件を編集すると、Bだけが変わります。この画面を離れると固定は解除されます。</p>
           <p role="status">{block}</p>
+          {reasons.length > 0 && (
+            <ul aria-label="暫定値の理由" className="comparison-provisional-reasons">
+              {reasons.map(([side, items]) => (
+                <li key={side}>
+                  <strong>{side}の検証途上の要素:</strong> {items.join('、')}
+                </li>
+              ))}
+            </ul>
+          )}
           <table>
             <caption>宝具ダメージ比較</caption>
             <thead>

@@ -126,6 +126,12 @@
 .calculation-comparison p:empty {
   margin: 0;
 }
+.comparison-provisional-reasons {
+  margin: 0.25rem 0 0.5rem;
+  padding-inline-start: 1.35rem;
+  overflow-wrap: anywhere;
+}
+
 .calculation-comparison table caption {
   text-align: start;
   color: var(--muted);
