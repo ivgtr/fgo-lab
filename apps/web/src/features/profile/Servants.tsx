@@ -1,4 +1,4 @@
-import { useId, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react';
+import { useId, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react';
 import { getPrimaryNpPresentation, type ServantMaster } from '@fgo-lab/master-data';
 import type { ServantBuild, ServantTarget } from '@fgo-lab/schema';
 import { MasterImage } from '../../ui/MasterImage';
@@ -14,6 +14,12 @@ import {
   filterServants,
   toggleFilterValue,
 } from '../../ui/servantFilters';
+import {
+  findServantEffectMatches,
+  servantEffectOptions,
+  type ServantEffect,
+  type ServantEffectSource,
+} from './servantEffectSearch';
 import './profile.css';
 
 type Scope = 'all' | 'owned' | 'unowned';
@@ -88,6 +94,21 @@ export function Servants({
   const [filters, setFilters] = useState(createEmptyServantFilters);
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [planStatuses, setPlanStatuses] = useState<Set<PlanStatus>>(() => new Set());
+  const [effectKinds, setEffectKinds] = useState<Set<ServantEffect>>(() => new Set());
+  const [effectSource, setEffectSource] = useState<ServantEffectSource>('all');
+  const [matchAllEffects, setMatchAllEffects] = useState(true);
+  const effectMatches = useMemo(
+    () =>
+      new Map(
+        effectKinds.size === 0
+          ? []
+          : servants.map((servant) => [
+              servant.id,
+              findServantEffectMatches(servant, effectKinds, effectSource, matchAllEffects),
+            ]),
+      ),
+    [servants, effectKinds, effectSource, matchAllEffects],
+  );
   const [sortOrder, setSortOrder] = useState<SortOrder>('master');
   const [selectedId, setSelectedId] = useState(servants[0]?.id ?? '');
   const [mobileDetailOpen, setMobileDetailOpen] = useState(false);
@@ -97,7 +118,9 @@ export function Servants({
       planStatuses.size === 0 ||
       planStatuses.has(getPlanStatus(builds[candidate.id], targets[candidate.id])),
   );
-  const filteredWithoutScope = filterServants(planFiltered, filters, search);
+  const filteredWithoutScope = filterServants(planFiltered, filters, search).filter(
+    ({ id }) => effectKinds.size === 0 || (effectMatches.get(id)?.length ?? 0) > 0,
+  );
   const scoped = filteredWithoutScope.filter((candidate) => {
     const owned = (builds[candidate.id]?.npLevel ?? 0) > 0;
     return scope === 'all' || (scope === 'owned' ? owned : !owned);
@@ -126,10 +149,17 @@ export function Servants({
   const activeDetailFilterCount =
     countActiveServantFilterGroups(filters) -
     (filters.classId === null ? 0 : 1) +
-    (planStatuses.size > 0 ? 1 : 0);
+    (planStatuses.size > 0 ? 1 : 0) +
+    (effectKinds.size > 0 ? 1 : 0);
+  const clearEffects = () => {
+    setEffectKinds(new Set());
+    setEffectSource('all');
+    setMatchAllEffects(true);
+  };
   const clearDetailFilters = () => {
     setFilters((current) => clearServantFilterDetails(current));
     setPlanStatuses(new Set());
+    clearEffects();
   };
   const closeFilters = () => {
     setFiltersOpen(false);
@@ -188,6 +218,11 @@ export function Servants({
           onChange={(classId) => setFilters((current) => ({ ...current, classId }))}
         />
         <ServantFilterChips filters={filters} onChange={setFilters} showNpFilters>
+          {effectKinds.size > 0 ? (
+            <button type="button" onClick={clearEffects}>
+              スキル・宝具の効果 {effectKinds.size}件 <span aria-hidden="true">×</span>
+            </button>
+          ) : null}
           {planStatuses.size > 0 ? (
             <button type="button" onClick={() => setPlanStatuses(new Set())}>
               育成状況 <span aria-hidden="true">×</span>
@@ -233,6 +268,58 @@ export function Servants({
               </div>
               <div className="profile-filter-body">
                 <ServantAdvancedFilterFields filters={filters} onChange={setFilters} showNpFilters>
+                  <fieldset className="servant-advanced-filter-group profile-effect-filter">
+                    <legend>スキル・宝具の効果</legend>
+                    <div className="servant-advanced-filter-options">
+                      {Object.entries(servantEffectOptions).map(([key, label]) => {
+                        const effect = key as ServantEffect;
+                        return (
+                          <button
+                            type="button"
+                            key={effect}
+                            aria-pressed={effectKinds.has(effect)}
+                            onClick={() =>
+                              setEffectKinds((current) => toggleFilterValue(current, effect))
+                            }
+                          >
+                            {label}
+                          </button>
+                        );
+                      })}
+                    </div>
+                    {effectKinds.size > 0 && (
+                      <>
+                        <label>
+                          効果の出所
+                          <select
+                            value={effectSource}
+                            onChange={(event) =>
+                              setEffectSource(event.target.value as ServantEffectSource)
+                            }
+                          >
+                            <option value="all">スキル・宝具</option>
+                            <option value="skill">スキルのみ</option>
+                            <option value="np">宝具のみ</option>
+                          </select>
+                        </label>
+                        {effectKinds.size > 1 && (
+                          <label>
+                            一致条件
+                            <select
+                              value={matchAllEffects ? 'all' : 'any'}
+                              onChange={(event) => setMatchAllEffects(event.target.value === 'all')}
+                            >
+                              <option value="all">すべての効果（AND）</option>
+                              <option value="any">いずれかの効果（OR）</option>
+                            </select>
+                          </label>
+                        )}
+                      </>
+                    )}
+                    <p>
+                      対応する効果のみ。強化・形態・発動条件が異なる場合があり、同時発動は保証しません。
+                    </p>
+                  </fieldset>
                   <fieldset className="servant-advanced-filter-group">
                     <legend>育成状況</legend>
                     <div className="servant-advanced-filter-options">
@@ -276,6 +363,7 @@ export function Servants({
         <div className="servant-list" role="list" aria-label="サーヴァント一覧">
           {visible.map((candidate) => {
             const np = getPrimaryNpPresentation(candidate);
+            const matches = effectMatches.get(candidate.id) ?? [];
             return (
               <button
                 role="listitem"
@@ -294,6 +382,15 @@ export function Servants({
                     {candidate.classId}・{np?.target === 'all' ? '全体' : '単体'}
                     {np?.card.toUpperCase()}
                   </small>
+                  {matches.map(({ effect, source, name, conditional }) => (
+                    <small
+                      className="profile-effect-match"
+                      key={JSON.stringify([effect, source, name, conditional])}
+                    >
+                      {servantEffectOptions[effect]}：{source === 'skill' ? 'スキル' : '宝具'}「
+                      {name}」{conditional && '（条件あり）'}
+                    </small>
+                  ))}
                 </span>
                 <span className="list-row-state">
                   <strong>
