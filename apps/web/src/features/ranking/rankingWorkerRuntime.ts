@@ -27,10 +27,13 @@ interface RankingWorkerContext {
 }
 
 interface RankingWorkerSummary {
-  fingerprint: string;
+  conditions: RankingPolicyConditions;
   rows: ReturnType<typeof calculateRankingPolicySummary>['rows'];
   exclusions: ReturnType<typeof calculateRankingPolicySummary>['exclusions'];
 }
+
+// Keep the current and previous successful summaries for condition comparisons.
+const SUMMARY_CACHE_SIZE = 2;
 
 export function createRankingWorkerRuntime(
   calculators: RankingWorkerCalculators = {
@@ -39,15 +42,13 @@ export function createRankingWorkerRuntime(
   },
 ) {
   let context: RankingWorkerContext | undefined;
-  let summaryCache: RankingWorkerSummary | undefined;
+  const summaries = new Map<string, RankingWorkerSummary>();
   let activeSummaryFingerprint = '';
-  let activeConditions: RankingPolicyConditions | undefined;
 
   const clear = () => {
     context = undefined;
-    summaryCache = undefined;
+    summaries.clear();
     activeSummaryFingerprint = '';
-    activeConditions = undefined;
   };
   const handle = (value: unknown): RankingWorkerResponse => {
     const parsed = rankingWorkerRequestSchema.safeParse(value);
@@ -101,35 +102,36 @@ export function createRankingWorkerRuntime(
       if (request.kind === 'calculate') {
         const fingerprint = rankingConditionsFingerprint(request.conditions);
         activeSummaryFingerprint = fingerprint;
-        const cached = summaryCache?.fingerprint === fingerprint ? summaryCache : undefined;
-        const calculation = cached
-          ? null
-          : calculators.calculate(
-              context.master,
-              context.profile,
-              request.conditions,
-              context.versions,
-            );
-        if (calculation?.status === 'invalid')
-          return {
-            kind: 'error',
-            stage: 'summary',
-            status: 'invalid',
-            ...identity,
-            fingerprint,
-            reason: calculation.reason,
-          };
-        if (calculation) {
-          summaryCache = {
-            fingerprint,
+        let summary = summaries.get(fingerprint);
+        if (!summary) {
+          const calculation = calculators.calculate(
+            context.master,
+            context.profile,
+            request.conditions,
+            context.versions,
+          );
+          if (calculation.status === 'invalid')
+            return {
+              kind: 'error',
+              stage: 'summary',
+              status: 'invalid',
+              ...identity,
+              fingerprint,
+              reason: calculation.reason,
+            };
+          summary = {
+            conditions: request.conditions,
             rows: calculation.rows,
             exclusions: calculation.exclusions,
           };
-          activeConditions = request.conditions;
         }
-        const summary = summaryCache;
-        if (!summary || summary.fingerprint !== fingerprint || !activeConditions)
-          throw new RankingWorkerInvalid('ranking_summary_unavailable');
+        // Touch a hit so eviction always removes the least recently used summary.
+        summaries.delete(fingerprint);
+        summaries.set(fingerprint, summary);
+        for (const oldest of summaries.keys()) {
+          if (summaries.size <= SUMMARY_CACHE_SIZE) break;
+          summaries.delete(oldest);
+        }
         return {
           kind: 'result',
           ...identity,
@@ -139,21 +141,18 @@ export function createRankingWorkerRuntime(
         };
       }
       const summary =
-        activeSummaryFingerprint === request.fingerprint &&
-        summaryCache?.fingerprint === request.fingerprint
-          ? summaryCache
+        activeSummaryFingerprint === request.fingerprint
+          ? summaries.get(request.fingerprint)
           : undefined;
-      const conditions =
-        activeSummaryFingerprint === request.fingerprint ? activeConditions : undefined;
       const row = summary?.rows.find(({ entryId }) => entryId === request.entryId);
       const servant = context.master.servants.find(({ id }) => id === row?.servantId);
-      if (!conditions || !servant || !row)
+      if (!summary || !servant || !row)
         throw new RankingWorkerInvalid('ranking_detail_context_missing');
       const result = calculators.detail(
         servant,
         context.master,
         context.profile,
-        conditions,
+        summary.conditions,
         context.versions,
         row.attackProfile,
         false,

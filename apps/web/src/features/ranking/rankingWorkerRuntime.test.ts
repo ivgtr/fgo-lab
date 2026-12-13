@@ -67,7 +67,7 @@ describe('ranking worker canonical runtime', () => {
     ).toBeNull();
   });
 
-  it('shares one seven-condition cache identity and returns calculator-parity detail evidence', () => {
+  it('reuses a previously viewed condition set and returns calculator-parity detail evidence', () => {
     const calculate = vi.fn(calculateRankingPolicySummary);
     const detail = vi.fn(calculateRankingPolicyDetail);
     const runtime = createRankingWorkerRuntime({ calculate, detail });
@@ -109,6 +109,20 @@ describe('ranking worker canonical runtime', () => {
       conditions: { ...DEFAULT_RANKING_POLICY_CONDITIONS, conditionalEffects: 'satisfied' },
     });
     expect(alternate.kind).toBe('result');
+    const staleDetail = runtime.handle({
+      kind: 'detail',
+      contextId: 'context',
+      requestId: 'stale-detail',
+      fingerprint: first.fingerprint,
+      entryId: first.rows[0]!.entryId,
+    });
+    expect(staleDetail).toMatchObject({
+      kind: 'error',
+      status: 'invalid',
+      reason: 'ranking_detail_context_missing',
+    });
+    expect(detail).not.toHaveBeenCalled();
+
     const restored = runtime.handle({
       kind: 'calculate',
       contextId: 'context',
@@ -116,7 +130,8 @@ describe('ranking worker canonical runtime', () => {
       conditions: DEFAULT_RANKING_POLICY_CONDITIONS,
     });
     expect(restored.kind).toBe('result');
-    expect(calculate).toHaveBeenCalledTimes(3);
+    expect(restored).toEqual({ ...first, requestId: 'summary-4' });
+    expect(calculate).toHaveBeenCalledTimes(2);
 
     const row = first.rows[0]!;
     const detailResponse = runtime.handle({
@@ -179,6 +194,47 @@ describe('ranking worker canonical runtime', () => {
       ]),
     );
     expect(presentation.actions.at(-1)?.label).toContain('攻撃宝具');
+  });
+});
+
+describe('ranking worker cache lifetime', () => {
+  it('evicts the least recently viewed summary and clears the cache on reinitialization', () => {
+    const calculate = vi.fn(calculateRankingPolicySummary);
+    const runtime = createRankingWorkerRuntime({ calculate, detail: calculateRankingPolicyDetail });
+    const initialize = {
+      kind: 'initialize',
+      requestId: 'i',
+      contextId: 'a',
+      master,
+      profile,
+      versions,
+    };
+    runtime.handle(initialize);
+    const conditions = [
+      DEFAULT_RANKING_POLICY_CONDITIONS,
+      { ...DEFAULT_RANKING_POLICY_CONDITIONS, conditionalEffects: 'satisfied' },
+      { ...DEFAULT_RANKING_POLICY_CONDITIONS, selfBuffs: 'excluded' },
+    ] as const;
+    const run = (index: 1 | 2 | 3, requestId: string) =>
+      runtime.handle({
+        kind: 'calculate',
+        contextId: 'a',
+        requestId,
+        conditions: conditions[index - 1]!,
+      });
+    const first = run(1, '1');
+    expect(first.kind).toBe('result');
+    expect(run(2, '2').kind).toBe('result');
+    expect(run(1, '3')).toEqual({ ...first, requestId: '3' });
+    expect(run(3, '4').kind).toBe('result');
+    expect(run(1, '5')).toEqual({ ...first, requestId: '5' });
+    expect(calculate).toHaveBeenCalledTimes(3);
+    expect(run(2, '6').kind).toBe('result');
+    expect(calculate).toHaveBeenCalledTimes(4);
+
+    expect(runtime.handle({ ...initialize, requestId: 'i2' }).kind).toBe('ready');
+    expect(run(2, '7').kind).toBe('result');
+    expect(calculate).toHaveBeenCalledTimes(5);
   });
 });
 
