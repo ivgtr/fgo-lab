@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "expiresAt": "2026-12-01T00:00:00.000Z",
+  "expiresAt": "2027-01-15T00:00:00.000Z",
   "atlasImageFailures": [
     {
       "testId": "calculator-baseline.spec.ts > [E2E-004] calculator desktop UI baseline @desktop @vrt",

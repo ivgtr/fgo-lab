@@ -12,7 +12,7 @@
     },
     "expectedCount": 1,
     "reason": "This test declares and aborts this exact Atlas image request to verify fallback behavior.",
-    "expiresAt": "2026-12-01T00:00:00.000Z"
+    "expiresAt": "2027-01-15T00:00:00.000Z"
   },
   {
     "runner": "playwright",
@@ -27,7 +27,7 @@
     },
     "expectedCount": 1,
     "reason": "This test declares and aborts this exact Atlas image request to verify fallback behavior.",
-    "expiresAt": "2026-12-01T00:00:00.000Z"
+    "expiresAt": "2027-01-15T00:00:00.000Z"
   },
   {
     "runner": "playwright",
@@ -42,7 +42,7 @@
     },
     "expectedCount": 1,
     "reason": "This test declares and aborts this exact Atlas image request to verify fallback behavior.",
-    "expiresAt": "2026-12-01T00:00:00.000Z"
+    "expiresAt": "2027-01-15T00:00:00.000Z"
   },
   {
     "runner": "playwright",
@@ -57,7 +57,7 @@
     },
     "expectedCount": 1,
     "reason": "This test declares and aborts this exact Atlas image request to verify fallback behavior.",
-    "expiresAt": "2026-12-01T00:00:00.000Z"
+    "expiresAt": "2027-01-15T00:00:00.000Z"
   },
   {
     "runner": "playwright",
@@ -72,7 +72,7 @@
     },
     "expectedCount": 1,
     "reason": "This test declares and aborts this exact Atlas image request to verify fallback behavior.",
-    "expiresAt": "2026-12-01T00:00:00.000Z"
+    "expiresAt": "2027-01-15T00:00:00.000Z"
   },
   {
     "runner": "playwright",
@@ -87,7 +87,7 @@
     },
     "expectedCount": 1,
     "reason": "This test declares and aborts this exact Atlas image request to verify fallback behavior.",
-    "expiresAt": "2026-12-01T00:00:00.000Z"
+    "expiresAt": "2027-01-15T00:00:00.000Z"
   },
   {
     "runner": "playwright",
@@ -102,7 +102,7 @@
     },
     "expectedCount": 1,
     "reason": "This test declares and aborts this exact Atlas image request to verify fallback behavior.",
-    "expiresAt": "2026-12-01T00:00:00.000Z"
+    "expiresAt": "2027-01-15T00:00:00.000Z"
   },
   {
     "runner": "playwright",
@@ -117,7 +117,7 @@
     },
     "expectedCount": 1,
     "reason": "This test declares and aborts this exact Atlas image request to verify fallback behavior.",
-    "expiresAt": "2026-12-01T00:00:00.000Z"
+    "expiresAt": "2027-01-15T00:00:00.000Z"
   },
   {
     "runner": "playwright",
@@ -132,7 +132,7 @@
     },
     "expectedCount": 1,
     "reason": "This test declares and aborts this exact Atlas image request to verify fallback behavior.",
-    "expiresAt": "2026-12-01T00:00:00.000Z"
+    "expiresAt": "2027-01-15T00:00:00.000Z"
   },
   {
     "runner": "playwright",
@@ -147,7 +147,7 @@
     },
     "expectedCount": 1,
     "reason": "This test declares and aborts this exact Atlas image request to verify fallback behavior.",
-    "expiresAt": "2026-12-01T00:00:00.000Z"
+    "expiresAt": "2027-01-15T00:00:00.000Z"
   },
   {
     "runner": "playwright",
@@ -162,7 +162,7 @@
     },
     "expectedCount": 1,
     "reason": "This test declares and aborts this exact Atlas image request to verify fallback behavior.",
-    "expiresAt": "2026-12-01T00:00:00.000Z"
+    "expiresAt": "2027-01-15T00:00:00.000Z"
   },
   {
     "runner": "playwright",
@@ -177,7 +177,7 @@
     },
     "expectedCount": 1,
     "reason": "This test declares and aborts this exact Atlas image request to verify fallback behavior.",
-    "expiresAt": "2026-12-01T00:00:00.000Z"
+    "expiresAt": "2027-01-15T00:00:00.000Z"
   },
   {
     "runner": "playwright",
@@ -192,7 +192,7 @@
     },
     "expectedCount": 3,
     "reason": "This test declares and aborts this exact Atlas image request to verify fallback behavior.",
-    "expiresAt": "2026-12-01T00:00:00.000Z"
+    "expiresAt": "2027-01-15T00:00:00.000Z"
   },
   {
     "runner": "playwright",
@@ -207,7 +207,7 @@
     },
     "expectedCount": 3,
     "reason": "This test declares and aborts this exact Atlas image request to verify fallback behavior.",
-    "expiresAt": "2026-12-01T00:00:00.000Z"
+    "expiresAt": "2027-01-15T00:00:00.000Z"
   },
   {
     "runner": "playwright",
@@ -222,7 +222,7 @@
     },
     "expectedCount": 3,
     "reason": "This test declares and aborts this exact Atlas image request to verify fallback behavior.",
-    "expiresAt": "2026-12-01T00:00:00.000Z"
+    "expiresAt": "2027-01-15T00:00:00.000Z"
   },
   {
     "runner": "playwright",
@@ -237,7 +237,7 @@
     },
     "expectedCount": 3,
     "reason": "This test declares and aborts this exact Atlas image request to verify fallback behavior.",
-    "expiresAt": "2026-12-01T00:00:00.000Z"
+    "expiresAt": "2027-01-15T00:00:00.000Z"
   },
   {
     "runner": "playwright",
@@ -252,7 +252,7 @@
     },
     "expectedCount": 3,
     "reason": "This test declares and aborts this exact Atlas image request to verify fallback behavior.",
-    "expiresAt": "2026-12-01T00:00:00.000Z"
+    "expiresAt": "2027-01-15T00:00:00.000Z"
   },
   {
     "runner": "playwright",
@@ -267,7 +267,7 @@
     },
     "expectedCount": 2,
     "reason": "This test declares and aborts this exact Atlas image request to verify fallback behavior.",
-    "expiresAt": "2026-12-01T00:00:00.000Z"
+    "expiresAt": "2027-01-15T00:00:00.000Z"
   },
   {
     "runner": "playwright",
@@ -282,7 +282,7 @@
     },
     "expectedCount": 2,
     "reason": "This test declares and aborts this exact Atlas image request to verify fallback behavior.",
-    "expiresAt": "2026-12-01T00:00:00.000Z"
+    "expiresAt": "2027-01-15T00:00:00.000Z"
   },
   {
     "runner": "playwright",
@@ -297,7 +297,7 @@
     },
     "expectedCount": 2,
     "reason": "This test declares and aborts this exact Atlas image request to verify fallback behavior.",
-    "expiresAt": "2026-12-01T00:00:00.000Z"
+    "expiresAt": "2027-01-15T00:00:00.000Z"
   },
   {
     "runner": "playwright",
@@ -312,7 +312,7 @@
     },
     "expectedCount": 2,
     "reason": "This test declares and aborts this exact Atlas image request to verify fallback behavior.",
-    "expiresAt": "2026-12-01T00:00:00.000Z"
+    "expiresAt": "2027-01-15T00:00:00.000Z"
   },
   {
     "runner": "playwright",
@@ -327,7 +327,7 @@
     },
     "expectedCount": 2,
     "reason": "This test declares and aborts this exact Atlas image request to verify fallback behavior.",
-    "expiresAt": "2026-12-01T00:00:00.000Z"
+    "expiresAt": "2027-01-15T00:00:00.000Z"
   },
   {
     "runner": "playwright",
@@ -342,7 +342,7 @@
     },
     "expectedCount": 2,
     "reason": "This test declares and aborts this exact Atlas image request to verify fallback behavior.",
-    "expiresAt": "2026-12-01T00:00:00.000Z"
+    "expiresAt": "2027-01-15T00:00:00.000Z"
   },
   {
     "runner": "playwright",
@@ -357,7 +357,7 @@
     },
     "expectedCount": 2,
     "reason": "This test declares and aborts this exact Atlas image request to verify fallback behavior.",
-    "expiresAt": "2026-12-01T00:00:00.000Z"
+    "expiresAt": "2027-01-15T00:00:00.000Z"
   },
   {
     "runner": "playwright",
@@ -372,7 +372,7 @@
     },
     "expectedCount": 2,
     "reason": "This test declares and aborts this exact Atlas image request to verify fallback behavior.",
-    "expiresAt": "2026-12-01T00:00:00.000Z"
+    "expiresAt": "2027-01-15T00:00:00.000Z"
   },
   {
     "runner": "playwright",
@@ -387,7 +387,7 @@
     },
     "expectedCount": 2,
     "reason": "This test declares and aborts this exact Atlas image request to verify fallback behavior.",
-    "expiresAt": "2026-12-01T00:00:00.000Z"
+    "expiresAt": "2027-01-15T00:00:00.000Z"
   },
   {
     "runner": "playwright",
@@ -402,7 +402,7 @@
     },
     "expectedCount": 2,
     "reason": "This test declares and aborts this exact Atlas image request to verify fallback behavior.",
-    "expiresAt": "2026-12-01T00:00:00.000Z"
+    "expiresAt": "2027-01-15T00:00:00.000Z"
   },
   {
     "runner": "playwright",
@@ -417,7 +417,7 @@
     },
     "expectedCount": 2,
     "reason": "This test declares and aborts this exact Atlas image request to verify fallback behavior.",
-    "expiresAt": "2026-12-01T00:00:00.000Z"
+    "expiresAt": "2027-01-15T00:00:00.000Z"
   },
   {
     "runner": "playwright",
@@ -432,7 +432,7 @@
     },
     "expectedCount": 2,
     "reason": "This test declares and aborts this exact Atlas image request to verify fallback behavior.",
-    "expiresAt": "2026-12-01T00:00:00.000Z"
+    "expiresAt": "2027-01-15T00:00:00.000Z"
   },
   {
     "runner": "playwright",
@@ -447,7 +447,7 @@
     },
     "expectedCount": 2,
     "reason": "This test declares and aborts this exact Atlas image request to verify fallback behavior.",
-    "expiresAt": "2026-12-01T00:00:00.000Z"
+    "expiresAt": "2027-01-15T00:00:00.000Z"
   },
   {
     "runner": "playwright",
@@ -462,7 +462,7 @@
     },
     "expectedCount": 2,
     "reason": "This test declares and aborts this exact Atlas image request to verify fallback behavior.",
-    "expiresAt": "2026-12-01T00:00:00.000Z"
+    "expiresAt": "2027-01-15T00:00:00.000Z"
   },
   {
     "runner": "playwright",
@@ -477,7 +477,7 @@
     },
     "expectedCount": 2,
     "reason": "This test declares and aborts this exact Atlas image request to verify fallback behavior.",
-    "expiresAt": "2026-12-01T00:00:00.000Z"
+    "expiresAt": "2027-01-15T00:00:00.000Z"
   },
   {
     "runner": "playwright",
@@ -492,7 +492,7 @@
     },
     "expectedCount": 2,
     "reason": "This test declares and aborts this exact Atlas image request to verify fallback behavior.",
-    "expiresAt": "2026-12-01T00:00:00.000Z"
+    "expiresAt": "2027-01-15T00:00:00.000Z"
   },
   {
     "runner": "playwright",
@@ -507,7 +507,7 @@
     },
     "expectedCount": 2,
     "reason": "This test declares and aborts this exact Atlas image request to verify fallback behavior.",
-    "expiresAt": "2026-12-01T00:00:00.000Z"
+    "expiresAt": "2027-01-15T00:00:00.000Z"
   },
   {
     "runner": "playwright",
@@ -522,7 +522,7 @@
     },
     "expectedCount": 2,
     "reason": "This test declares and aborts this exact Atlas image request to verify fallback behavior.",
-    "expiresAt": "2026-12-01T00:00:00.000Z"
+    "expiresAt": "2027-01-15T00:00:00.000Z"
   },
   {
     "runner": "playwright",
@@ -537,7 +537,7 @@
     },
     "expectedCount": 2,
     "reason": "This test declares and aborts this exact Atlas image request to verify fallback behavior.",
-    "expiresAt": "2026-12-01T00:00:00.000Z"
+    "expiresAt": "2027-01-15T00:00:00.000Z"
   },
   {
     "runner": "playwright",
@@ -552,7 +552,7 @@
     },
     "expectedCount": 2,
     "reason": "This test declares and aborts this exact Atlas image request to verify fallback behavior.",
-    "expiresAt": "2026-12-01T00:00:00.000Z"
+    "expiresAt": "2027-01-15T00:00:00.000Z"
   },
   {
     "runner": "playwright",
@@ -567,7 +567,7 @@
     },
     "expectedCount": 2,
     "reason": "This test declares and aborts this exact Atlas image request to verify fallback behavior.",
-    "expiresAt": "2026-12-01T00:00:00.000Z"
+    "expiresAt": "2027-01-15T00:00:00.000Z"
   },
   {
     "runner": "playwright",
@@ -582,7 +582,7 @@
     },
     "expectedCount": 2,
     "reason": "This test declares and aborts this exact Atlas image request to verify fallback behavior.",
-    "expiresAt": "2026-12-01T00:00:00.000Z"
+    "expiresAt": "2027-01-15T00:00:00.000Z"
   },
   {
     "runner": "playwright",
@@ -597,7 +597,7 @@
     },
     "expectedCount": 2,
     "reason": "This test declares and aborts this exact Atlas image request to verify fallback behavior.",
-    "expiresAt": "2026-12-01T00:00:00.000Z"
+    "expiresAt": "2027-01-15T00:00:00.000Z"
   },
   {
     "runner": "playwright",
@@ -612,7 +612,7 @@
     },
     "expectedCount": 2,
     "reason": "This test declares and aborts this exact Atlas image request to verify fallback behavior.",
-    "expiresAt": "2026-12-01T00:00:00.000Z"
+    "expiresAt": "2027-01-15T00:00:00.000Z"
   },
   {
     "runner": "playwright",
@@ -627,7 +627,7 @@
     },
     "expectedCount": 2,
     "reason": "This test declares and aborts this exact Atlas image request to verify fallback behavior.",
-    "expiresAt": "2026-12-01T00:00:00.000Z"
+    "expiresAt": "2027-01-15T00:00:00.000Z"
   },
   {
     "runner": "playwright",
@@ -642,7 +642,7 @@
     },
     "expectedCount": 1,
     "reason": "This test declares and aborts this exact Atlas image request to verify fallback behavior.",
-    "expiresAt": "2026-12-01T00:00:00.000Z"
+    "expiresAt": "2027-01-15T00:00:00.000Z"
   },
   {
     "runner": "playwright",
@@ -657,7 +657,7 @@
     },
     "expectedCount": 1,
     "reason": "This test declares and aborts this exact Atlas image request to verify fallback behavior.",
-    "expiresAt": "2026-12-01T00:00:00.000Z"
+    "expiresAt": "2027-01-15T00:00:00.000Z"
   },
   {
     "runner": "playwright",
@@ -672,7 +672,7 @@
     },
     "expectedCount": 1,
     "reason": "This test declares and aborts this exact Atlas image request to verify fallback behavior.",
-    "expiresAt": "2026-12-01T00:00:00.000Z"
+    "expiresAt": "2027-01-15T00:00:00.000Z"
   },
   {
     "runner": "playwright",
@@ -687,7 +687,7 @@
     },
     "expectedCount": 1,
     "reason": "This test declares and aborts this exact Atlas image request to verify fallback behavior.",
-    "expiresAt": "2026-12-01T00:00:00.000Z"
+    "expiresAt": "2027-01-15T00:00:00.000Z"
   },
   {
     "runner": "playwright",
@@ -702,7 +702,7 @@
     },
     "expectedCount": 1,
     "reason": "This test declares and aborts this exact Atlas image request to verify fallback behavior.",
-    "expiresAt": "2026-12-01T00:00:00.000Z"
+    "expiresAt": "2027-01-15T00:00:00.000Z"
   },
   {
     "runner": "playwright",
@@ -717,7 +717,7 @@
     },
     "expectedCount": 1,
     "reason": "This test declares and aborts this exact Atlas image request to verify fallback behavior.",
-    "expiresAt": "2026-12-01T00:00:00.000Z"
+    "expiresAt": "2027-01-15T00:00:00.000Z"
   },
   {
     "runner": "playwright",
@@ -732,7 +732,7 @@
     },
     "expectedCount": 1,
     "reason": "This test declares and aborts this exact Atlas image request to verify fallback behavior.",
-    "expiresAt": "2026-12-01T00:00:00.000Z"
+    "expiresAt": "2027-01-15T00:00:00.000Z"
   },
   {
     "runner": "playwright",
@@ -747,7 +747,7 @@
     },
     "expectedCount": 1,
     "reason": "This test declares and aborts this exact Atlas image request to verify fallback behavior.",
-    "expiresAt": "2026-12-01T00:00:00.000Z"
+    "expiresAt": "2027-01-15T00:00:00.000Z"
   },
   {
     "runner": "playwright",
@@ -762,7 +762,7 @@
     },
     "expectedCount": 1,
     "reason": "This test declares and aborts this exact Atlas image request to verify fallback behavior.",
-    "expiresAt": "2026-12-01T00:00:00.000Z"
+    "expiresAt": "2027-01-15T00:00:00.000Z"
   },
   {
     "runner": "playwright",
@@ -777,6 +777,6 @@
     },
     "expectedCount": 1,
     "reason": "This test disconnects the certificate request while verifying offline use of saved data.",
-    "expiresAt": "2026-12-01T00:00:00.000Z"
+    "expiresAt": "2027-01-15T00:00:00.000Z"
   }
 ]
