@@ -477,7 +477,7 @@ export function App() {
     if (page !== 'calculate' && nextPage === 'calculate')
       setCalculationSessionId(crypto.randomUUID());
     if (nextPage === 'servants') setOpenTargetTab(targetTab);
-    router.push((nextPage === 'ranking' ? rankingHref.current : pagePaths[nextPage]) as Route);
+    router.push(nextPage === 'ranking' ? rankingHref.current : pagePaths[nextPage]);
   }
   return (
     <div className="shell">
