@@ -25,9 +25,17 @@ const statusCopy: Record<StartupScreenMode, { title: string; description: string
   },
   error: {
     title: 'マスターデータを取得できません',
-    description: '通信状態を確認して再試行してください。',
+    description: '時間をおいて再試行してください。',
   },
 };
+
+function startupErrorDescription(detail: string | undefined): string {
+  if (detail === 'atlas_source:http_404:certificate')
+    return '計算用データの検証に必要な証明書が配信されていません。配信が復旧してから再試行してください。';
+  if (detail === 'atlas_source:transport_failure')
+    return '配信先に接続できませんでした。通信状態を確認し、つながらない場合は時間をおいて再試行してください。';
+  return statusCopy.error.description;
+}
 
 export function StartupScreen({
   mode,
@@ -49,7 +57,7 @@ export function StartupScreen({
 
         <div className="startup-screen__status-copy" role={mode === 'error' ? 'alert' : 'status'}>
           <h2 id="startup-screen-title">{copy.title}</h2>
-          <p>{copy.description}</p>
+          <p>{mode === 'error' ? startupErrorDescription(errorDetail) : copy.description}</p>
         </div>
 
         {busy && (
