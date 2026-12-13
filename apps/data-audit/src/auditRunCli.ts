@@ -4,15 +4,17 @@ import { join, resolve } from 'node:path';
 import { promisify } from 'node:util';
 import { z } from 'zod';
 import { ManagedAtlasIssues } from '@fgo-lab/atlas-monitor';
+import { isolatedAtlasPython } from './atlasReplayRuntime';
 import { issueCandidateCertificate } from './issueCertificate';
 import { publishCertificate } from './publishCertificate';
 import { verifyCertificateDelivery } from './verifyCertificateDelivery';
 
 const run = promisify(execFile);
-const [workspaceRoot, ...extra] = process.argv.slice(2);
-if (!workspaceRoot || extra.length)
+const [workspacePath, ...extra] = process.argv.slice(2);
+if (!workspacePath || extra.length)
   throw new TypeError('usage: audit-run <new-workspace-directory>');
 
+const workspaceRoot = resolve(workspacePath);
 const githubToken = process.env['GITHUB_TOKEN'];
 const repository = process.env['GITHUB_REPOSITORY'];
 const runId = process.env['GITHUB_RUN_ID'];
@@ -133,11 +135,10 @@ try {
   );
 
   stage = 'replay-dependencies';
-  await command(
-    'python',
-    ['-m', 'pip', 'install', '--disable-pip-version-check', '-r', 'requirements.txt'],
-    exporterRepo,
-  );
+  const atlasPython = isolatedAtlasPython(workspaceRoot, process.env);
+  await mkdir(atlasPython.home);
+  await command('python', atlasPython.venvArgs, exporterRepo, atlasPython.env);
+  await command(atlasPython.executable, atlasPython.installArgs, exporterRepo, atlasPython.env);
 
   stage = 'capture';
   await command('pnpm', [
@@ -182,8 +183,9 @@ try {
     { flag: 'wx' },
   );
   await command(
-    'python',
+    atlasPython.executable,
     [
+      '-I',
       resolve(root, 'apps/data-audit/replay_atlas_exports.py'),
       '--raw-repo',
       rawRepo,
@@ -195,7 +197,7 @@ try {
       referencePath,
     ],
     exporterRepo,
-    { ...process.env, PYTHONPATH: exporterRepo },
+    atlasPython.env,
   );
 
   stage = 'acceptance';

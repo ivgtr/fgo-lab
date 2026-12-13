@@ -26,6 +26,12 @@ raw Atlas語彙はdata-pipeline、scenario組立はcalculation-application、順
 
 スキル・宝具の解放条件については、利用者の指定により現行の「強化済みを選ぶ」前提を維持する。クエスト達成や霊基再臨の進行度を編成ごとに入力する機能は追加しない。形態に結びつく条件と優先順位は既存の選択規則で判定し、rawとniceの対応を監査する。
 
+### Atlas再生アダプターとFGO Labの監査を分離
+
+AtlasのPython依存は実行ごとに作る専用venvにのみインストールする。監視・発行用のGitHubトークンや親の`PYTHONPATH`はこのプロセスに渡さない（OSレベルのサンドボックスではない）。上流のPython API・SQL・JSONシリアライザーに触るのは[再生アダプター](../apps/data-audit/replay_atlas_exports.py)だけ。アダプターとの受け渡しは、生成したJSON本文の元bytesと、固定commit・参照ID・loader列を記録したバージョン付きJSONに限定する。
+
+捨てられたraw列とイベント専用パッシブの照合は[FGO Lab側の監査](../apps/data-audit/src/replayColumnPolicy.ts)で行う。既知の列一覧、意味語彙、参照閉包、全件bytes一致の条件は変更しない。Atlasが依存ライブラリ（例: `orjson`→`meteorjson`）を変えても、FGO Labの監査ロジックはそのライブラリを使用しない。反対に、Atlasのエクスポート実装が互換性を失えばアダプターの修正が必要で、その間は発行しない。Atlas側の実装を完全に不要にするには、混在公開を排除できる別の同等な証明が必要。
+
 ## 保存契約と利用者の挙動
 
 - 初回: activeがなければ証明書と全本文を検証し、保存後にプロフィール作成・UIを開く。取得不能・未知語彙・参照漏れ・canonical不一致なら計算を開始しない。
