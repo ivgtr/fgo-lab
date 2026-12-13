@@ -23,6 +23,16 @@ describe('StartupScreen', () => {
     expect(screen.queryByRole('button')).toBeNull();
   });
 
+  it.each([
+    ['atlas_source:http_404:certificate', '証明書が配信されていません'],
+    ['atlas_source:transport_failure', '配信先に接続できませんでした'],
+    ['atlas_source:http_404:nice_servant', '時間をおいて再試行してください'],
+  ])('shows guidance for %s without requiring the details to be opened', (errorDetail, text) => {
+    render(<StartupScreen mode="error" errorDetail={errorDetail} />);
+
+    expect(screen.getByRole('alert').textContent).toContain(text);
+  });
+
   it('exposes a retry action and optional diagnostic detail on error', () => {
     const retry = vi.fn();
     render(
