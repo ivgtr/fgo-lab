@@ -16,7 +16,13 @@ import {
 
 afterEach(cleanup);
 
-const candidate = {
+const master = masterSnapshotSchema.parse(fixture);
+const request = createDefaultCalculatorPortableRequest(master, undefined);
+const execution = executePortableCalculation(request, master);
+if (execution.status !== 'executed' || execution.execution.status !== 'executable')
+  throw new Error('executable fixture required');
+
+const candidate: ComparisonSnapshot = {
   conditions: {
     attacker: 'アルトリア',
     build: 'Lv.90・フォウ+1000',
@@ -34,9 +40,9 @@ const candidate = {
   supportKey: 'support',
   attackerId: '2',
   relativeTarget: false,
-  request: {},
-  result: {},
-} as ComparisonSnapshot;
+  request,
+  result: { ...execution.execution.result, evidence: [] },
+};
 
 describe('CalculationComparison', () => {
   it('keeps A fixed while B changes and clears the comparison on request', () => {
@@ -69,6 +75,39 @@ describe('CalculationComparison', () => {
 
     rerender(<CalculationComparison current={{ ...candidate, precision: 'approximate' }} />);
     expect(screen.getByRole('columnheader', { name: 'B 現在 暫定値' })).toBeTruthy();
+    expect(screen.queryByRole('list', { name: '暫定値の理由' })).toBeNull();
+    expect(screen.queryByRole('columnheader', { name: 'B − A' })).toBeNull();
+  });
+
+  it('keeps the provisional evidence with its A/B result without listing validated items', () => {
+    const evidence = (key: string, status: 'validated' | 'provisional') => ({
+      key,
+      subject: key,
+      status,
+      sources: [],
+      goldenCaseIds: [],
+      differentialCaseIds: [],
+      reviewedAt: '2026-08-25',
+      engineVersion: 'test',
+    });
+    const withEvidence = (key: string) => ({
+      ...candidate,
+      precision: 'approximate' as const,
+      result: {
+        ...candidate.result,
+        evidence: [evidence(key, 'provisional'), evidence('kernel:np-damage-v1', 'validated')],
+      },
+    });
+    const { rerender } = render(
+      <CalculationComparison current={withEvidence('effect-operation:attackBuff')} />,
+    );
+    fireEvent.click(screen.getByRole('button', { name: '今の結果をAに固定' }));
+    rerender(<CalculationComparison current={withEvidence('effect-operation:npDamageBuff')} />);
+
+    const reasons = screen.getByRole('list', { name: '暫定値の理由' });
+    expect(reasons.textContent).toContain('Aの検証途上の要素: 攻撃力アップの計算');
+    expect(reasons.textContent).toContain('Bの検証途上の要素: 宝具威力アップの計算');
+    expect(reasons.textContent).not.toContain('kernel:np-damage-v1');
     expect(screen.queryByRole('columnheader', { name: 'B − A' })).toBeNull();
   });
 

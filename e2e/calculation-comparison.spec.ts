@@ -40,6 +40,9 @@ test('[E2E-070] keeps the pinned build while changing the current CE @desktop @m
   await expect(minimum.getByRole('cell').first()).toHaveText(before);
   await expect(minimum.getByRole('cell').nth(1)).not.toHaveText(before);
   await expect(table.getByRole('columnheader', { name: 'B 現在 暫定値' })).toBeVisible();
+  await expect(comparison.getByRole('list', { name: '暫定値の理由' })).toContainText(
+    'Bの検証途上の要素: 宝具威力アップの計算',
+  );
   await expect(table.getByRole('columnheader', { name: 'B − A' })).toHaveCount(0);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
     await page.evaluate(() => document.documentElement.clientWidth),
