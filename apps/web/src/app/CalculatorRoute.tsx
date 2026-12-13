@@ -337,6 +337,11 @@ export function CalculatorRoute({
         result && (
           <Calculator
             master={master}
+            comparisonSessionKey={JSON.stringify([
+              profile.profileId,
+              master.version,
+              calculationSessionId,
+            ])}
             resolvedInput={resolvedCalculation.input}
             scenarioInput={resolvedCalculation.scenarioInput}
             resolvedEffects={resolvedCalculation.effects}
