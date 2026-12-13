@@ -52,6 +52,7 @@ export function ServantPicker({
   sources,
   initialSourceId,
   description,
+  quickFilter,
   onSelect,
   onClose,
 }: {
@@ -60,6 +61,7 @@ export function ServantPicker({
   servants: ServantMaster[];
   sources?: SourceOption[];
   initialSourceId?: string;
+  quickFilter?: { label: string; includes: (servant: ServantMaster) => boolean };
   description: (servant: ServantMaster, sourceId: string) => string;
   onSelect: (servant: ServantMaster, sourceId: string) => void;
   onClose: () => void;
@@ -70,13 +72,18 @@ export function ServantPicker({
   const defaultSourceId = initialSourceId ?? sources?.[0]?.id ?? 'all';
   const [sourceId, setSourceId] = useState(defaultSourceId);
   const [search, setSearch] = useState('');
+  const [quickFilterOn, setQuickFilterOn] = useState(false);
   const [filters, setFilters] = useState(createEmptyServantFilters);
   const [filtersOpen, setFiltersOpen] = useState(false);
   const filterButtonRef = useRef<HTMLButtonElement>(null);
   const showNpFilters = purpose === 'attacker';
   const source = sources?.find((candidate) => candidate.id === sourceId);
   const sourceServants = servants.filter((servant) => source?.includes(servant) ?? true);
-  const filtered = filterServants(sourceServants, filters, search);
+  const filtered = filterServants(
+    quickFilter && quickFilterOn ? sourceServants.filter(quickFilter.includes) : sourceServants,
+    filters,
+    search,
+  );
   const visible = filtered.slice(0, 100);
   const activeDetailFilterCount =
     countActiveServantFilterGroups(filters) - (filters.classId === null ? 0 : 1);
@@ -141,6 +148,16 @@ export function ServantPicker({
             {activeDetailFilterCount > 0 ? <span>{activeDetailFilterCount}</span> : null}
           </button>
         </div>
+        {quickFilter && (
+          <button
+            type="button"
+            className="servant-picker-quick-effect"
+            aria-pressed={quickFilterOn}
+            onClick={() => setQuickFilterOn((current) => !current)}
+          >
+            {quickFilter.label}
+          </button>
+        )}
         <ServantClassQuickFilter
           classId={filters.classId}
           onChange={(classId) => setFilters((current) => ({ ...current, classId }))}

@@ -1,4 +1,4 @@
-import { useState, type KeyboardEvent as ReactKeyboardEvent } from 'react';
+import { useMemo, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react';
 import {
   deriveCraftEssenceAtk,
   naturalServantLevel,
@@ -13,6 +13,7 @@ import {
   createServantMap,
   supportTemplateSearchText,
 } from '../support/supportTemplatePresentation';
+import { fixedAllyNpChargeSkillNames } from './supportNpCharge';
 import './calculator-pickers.css';
 
 function trapModalKeyboard(event: ReactKeyboardEvent<HTMLDivElement>, close: () => void) {
@@ -89,11 +90,20 @@ export function SupportServantPicker({
   onSelect: (servant: ServantMaster) => void;
   onClose: () => void;
 }) {
+  const eligible = useMemo(
+    () => servants.filter((servant) => servant.skills.length > 0),
+    [servants],
+  );
+  const matches = useMemo(
+    () => new Map(eligible.map((servant) => [servant.id, fixedAllyNpChargeSkillNames(servant)])),
+    [eligible],
+  );
+  const hasOwned = eligible.some((candidate) => Boolean(builds[candidate.id]?.npLevel));
   return (
     <ServantPicker
       purpose="support"
       title="支援サーヴァントを追加"
-      servants={servants.filter((servant) => servant.skills.length > 0)}
+      servants={eligible}
       sources={[
         {
           id: 'owned',
@@ -102,12 +112,19 @@ export function SupportServantPicker({
         },
         { id: 'master', label: '全DB', includes: () => true },
       ]}
-      initialSourceId="owned"
-      description={(candidate, source) =>
-        source === 'owned'
-          ? `保存スキルLv ${candidate.skills.map((skill) => String(builds[candidate.id]?.skills[String(skill.slot)] ?? 1)).join('/')}`
-          : 'スキルLv10（仮想）'
-      }
+      initialSourceId={hasOwned ? 'owned' : 'master'}
+      quickFilter={{
+        label: '味方に即時NPを配るスキル',
+        includes: (candidate) => Boolean(matches.get(candidate.id)?.length),
+      }}
+      description={(candidate, source) => {
+        const levels =
+          source === 'owned' || builds[candidate.id]?.skills
+            ? `保存スキルLv ${candidate.skills.map((skill) => String(builds[candidate.id]?.skills[String(skill.slot)] ?? 10)).join('/')}`
+            : 'スキルLv10（仮想）';
+        const skills = matches.get(candidate.id) ?? [];
+        return skills.length > 0 ? `${levels}・NP配布: ${skills.join('／')}` : levels;
+      }}
       onSelect={(candidate) => onSelect(candidate)}
       onClose={onClose}
     />
