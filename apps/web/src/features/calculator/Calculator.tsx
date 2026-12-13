@@ -86,6 +86,7 @@ import './calculator-form.css';
 
 export function Calculator({
   master,
+  comparisonSessionKey,
   resolvedInput,
   scenarioInput,
   resolvedEffects,
@@ -114,6 +115,7 @@ export function Calculator({
   resetError,
 }: {
   master: MasterDataSnapshot;
+  comparisonSessionKey?: string | undefined;
   resolvedInput: DamageResolutionInput;
   scenarioInput: DamageResolutionInput;
   resolvedEffects: readonly EffectProjection[];
@@ -1292,6 +1294,8 @@ export function Calculator({
       </section>
       <CalculationResult
         input={resolvedInput}
+        scenarioInput={scenarioInput}
+        comparisonSessionKey={comparisonSessionKey}
         result={result}
         request={request}
         onResetPortableRequest={onResetPortableRequest}
@@ -1302,6 +1306,11 @@ export function Calculator({
         targetSummary={[...concreteTargetSummary, targetSummary].join('・')}
         craftEssenceSummary={craftEssenceSummary}
         supportSummary={supportSummary}
+        comparisonSupportSummary={
+          supportSources
+            .map(({ servantId }) => servants.find(({ id }) => id === servantId)?.name ?? servantId)
+            .join('・') || supportSummary
+        }
         enabledAttackerSkillCount={enabledAttackerSkillCount}
         effectInputs={effectInputs}
         onFinalize={onFinalize}

@@ -11,6 +11,8 @@ import { createShareFragment, resultCardPng } from '../../adapters/share';
 import { numberFormatter } from '../../ui/i18n';
 import { MasterImage } from '../../ui/MasterImage';
 import { masterVersionLabel } from '../../ui/masterVersion';
+import { CalculationComparison } from './CalculationComparison';
+import { comparisonSnapshot } from './comparisonModel';
 import { CalculationContextNotice } from './CalculationContextNotice';
 import './calculation-result.css';
 
@@ -21,6 +23,8 @@ function effectInputValue(input: EffectInputViewModel): string | null {
 
 export function CalculationResult({
   input,
+  scenarioInput,
+  comparisonSessionKey,
   result,
   request,
   attackerName,
@@ -28,6 +32,7 @@ export function CalculationResult({
   targetSummary,
   craftEssenceSummary,
   supportSummary,
+  comparisonSupportSummary,
   enabledAttackerSkillCount,
   effectInputs,
   onFinalize,
@@ -36,6 +41,8 @@ export function CalculationResult({
   resetError,
 }: {
   input: DamageResolutionInput;
+  scenarioInput: DamageResolutionInput;
+  comparisonSessionKey?: string | undefined;
   result: CalculationResultValue;
   request: PortableCalculationRequest;
   attackerName: string;
@@ -43,6 +50,7 @@ export function CalculationResult({
   targetSummary: string;
   craftEssenceSummary: string;
   supportSummary: string;
+  comparisonSupportSummary: string;
   enabledAttackerSkillCount: number;
   effectInputs: readonly EffectInputViewModel[];
   onFinalize: () => Promise<void>;
@@ -225,6 +233,24 @@ export function CalculationResult({
           </small>
         </footer>
       </article>
+      <CalculationComparison
+        key={comparisonSessionKey}
+        current={comparisonSnapshot({
+          input,
+          scenarioInput,
+          request,
+          result,
+          conditions: {
+            attacker: attackerName,
+            craftEssence:
+              request.scenario.mode === 'resolved' && request.scenario.craftEssence
+                ? `${craftEssenceSummary}・${request.scenario.craftEssence.limitBreak}凸・ATK ${input.craftEssenceAtk}`
+                : `${craftEssenceSummary}・ATK ${input.craftEssenceAtk}`,
+            support: comparisonSupportSummary,
+            target: targetSummary,
+          },
+        })}
+      />
       <div className="result-actions">
         <button className="primary" onClick={() => void copyUrl()}>
           URLをコピー
