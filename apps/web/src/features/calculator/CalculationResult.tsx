@@ -12,6 +12,7 @@ import { numberFormatter } from '../../ui/i18n';
 import { MasterImage } from '../../ui/MasterImage';
 import { masterVersionLabel } from '../../ui/masterVersion';
 import { CalculationContextNotice } from './CalculationContextNotice';
+import { TargetHpCheck } from './TargetHpCheck';
 import './calculation-result.css';
 
 function effectInputValue(input: EffectInputViewModel): string | null {
@@ -71,6 +72,10 @@ export function CalculationResult({
   const ambiguousTarget = result.issues.some(({ code }) =>
     code.startsWith('invalidTargetContext:ambiguousTargetResult:'),
   );
+  const selectedRow =
+    result.status === 'calculated'
+      ? result.rows.find((row) => row.npLevel === input.npLevel)
+      : undefined;
   async function copyUrl() {
     try {
       await onFinalize();
@@ -225,6 +230,9 @@ export function CalculationResult({
           </small>
         </footer>
       </article>
+      {selectedRow && result.status === 'calculated' && (
+        <TargetHpCheck row={selectedRow} approximate={result.precision === 'approximate'} />
+      )}
       <div className="result-actions">
         <button className="primary" onClick={() => void copyUrl()}>
           URLをコピー

@@ -97,6 +97,28 @@
   gap: 0.75rem;
   padding: 0.65rem 0.8rem;
 }
+.target-hp-check {
+  margin-top: 0.7rem;
+  padding: 0.25rem 0.75rem;
+  border: 1px solid var(--line);
+  background: var(--paper);
+}
+.target-hp-check summary {
+  min-height: 44px;
+  padding-block: 0.6rem;
+  font-weight: 650;
+}
+.target-hp-check label {
+  display: grid;
+  gap: 0.25rem;
+}
+.target-hp-check p {
+  margin: 0.45rem 0;
+  font-size: 0.85rem;
+}
+#target-hp-hint {
+  color: var(--muted);
+}
 .result-actions {
   display: grid;
   grid-template-columns: 1fr 1fr;
