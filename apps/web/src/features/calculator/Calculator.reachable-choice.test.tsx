@@ -237,6 +237,9 @@ it('offers the target-family control when class and attribute leave NP damage am
   if (replayAbsent.status === 'executed')
     expect(replayAbsent.execution.result.status).toBe('calculated');
   cleanup();
-  renderCalculator(absent);
-  expect(screen.getByLabelText<HTMLSelectElement>('対象特性 ビースト').value).toBe('absent');
+  const onClear = renderCalculator(absent);
+  const familySelector = screen.getByLabelText<HTMLSelectElement>('対象特性 ビースト');
+  expect(familySelector.value).toBe('absent');
+  fireEvent.change(familySelector, { target: { value: 'unspecified' } });
+  expect(onClear).toHaveBeenLastCalledWith(reset);
 });

@@ -61,6 +61,7 @@ const pagePaths = {
   growth: '/growth',
   data: '/data',
 } as const satisfies Record<Page, string>;
+type RankingHref = typeof pagePaths.ranking | `${typeof pagePaths.ranking}?${string}`;
 const pagesByPath = new Map<string, Page>(
   Object.entries(pagePaths).map(([page, path]) => [path, page as Page]),
 );
@@ -236,9 +237,11 @@ export function App() {
   const [recoveryFocus, setRecoveryFocus] = useState<'result' | 'error' | null>(null);
   const [calculationSessionId, setCalculationSessionId] = useState(() => crypto.randomUUID());
   const [openTargetTab, setOpenTargetTab] = useState(false);
-  const rankingHref = useRef<string>(pagePaths.ranking);
-  const rememberRankingSearch = useCallback((search: string) => {
-    rankingHref.current = `${pagePaths.ranking}${search}`;
+  const rankingHref = useRef<RankingHref>(pagePaths.ranking);
+  const rememberRankingSearch = useCallback((search: Location['search']) => {
+    // Location.search is empty or starts with exactly the query delimiter.
+    rankingHref.current =
+      search === '' ? pagePaths.ranking : `${pagePaths.ranking}?${search.slice(1)}`;
   }, []);
   useEffect(() => {
     const rememberRankingVisit = () => {
@@ -471,13 +474,13 @@ export function App() {
   }
   async function navigate(nextPage: Page, targetTab = false) {
     calculationMutation.begin();
-    if (page === 'ranking') rankingHref.current = `${pagePaths.ranking}${location.search}`;
+    if (page === 'ranking') rememberRankingSearch(location.search);
     if (nextPage === 'ranking') setRankingVisited(true);
     if (page === 'calculate' && nextPage !== 'calculate') await calculationFinalizer.current?.();
     if (page !== 'calculate' && nextPage === 'calculate')
       setCalculationSessionId(crypto.randomUUID());
     if (nextPage === 'servants') setOpenTargetTab(targetTab);
-    router.push((nextPage === 'ranking' ? rankingHref.current : pagePaths[nextPage]) as Route);
+    router.push(nextPage === 'ranking' ? rankingHref.current : pagePaths[nextPage]);
   }
   return (
     <div className="shell">
@@ -578,7 +581,7 @@ export function App() {
                 setCalculationSessionId={setCalculationSessionId}
                 updateActiveProfile={updateActiveProfile}
                 replaceRoute={(nextPage) => {
-                  rankingHref.current = `${pagePaths.ranking}${location.search}`;
+                  rememberRankingSearch(location.search);
                   if (nextPage === 'ranking') setRankingVisited(true);
                   router.push(pagePaths[nextPage]);
                 }}

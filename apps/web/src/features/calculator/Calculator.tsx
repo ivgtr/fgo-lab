@@ -20,16 +20,8 @@ import {
 } from '@fgo-lab/master-data';
 import {
   attributeRelationFromMultiplier,
-  availableTargetClassRelations,
-  classRelationFromMultiplier,
   classAttackRate as resolveClassAttackRate,
 } from '@fgo-lab/calc-core';
-import { canonicalTargetClassIdSchema, canonicalTargetAttributeSchema } from '@fgo-lab/schema';
-import type {
-  CanonicalTargetClassId,
-  CanonicalTargetAttribute,
-  CanonicalTargetFamilyId,
-} from '@fgo-lab/schema';
 import type {
   EffectControlViewModel,
   EffectInputViewModel,
@@ -74,7 +66,6 @@ import type {
 } from '@fgo-lab/schema';
 import { numberFormatter } from '../../ui/i18n';
 import { MasterImage } from '../../ui/MasterImage';
-import { servantClassLabels } from '../../ui/servantFilterOptions';
 import {
   AttackerPicker,
   CraftEssencePicker,
@@ -82,6 +73,7 @@ import {
   SupportTemplatePicker,
 } from './CalculatorPickers';
 import { CalculationResult } from './CalculationResult';
+import { CalculatorTargetControls, describeConcreteTarget } from './CalculatorTargetControls';
 import { createCalculatorViewModel } from './calculatorViewModel';
 import { AttackerSkills } from './AttackerSkills';
 import { AppliedEffects } from './AppliedEffects';
@@ -91,18 +83,6 @@ import { SavedStatusAdjustments, resetSavedStatusAdjustments } from './SavedStat
 import { SupportSourceCard } from '../support/SupportSourceCard';
 import './calculator.css';
 import './calculator-form.css';
-
-const targetFamilyLabels: Record<CanonicalTargetFamilyId, string> = {
-  beast: 'ビースト',
-  demonGodPillar: '魔神柱',
-};
-
-function targetClassName(classId: CanonicalTargetClassId): string {
-  const label = servantClassLabels.get(classId) ?? classId;
-  return classId === 'beastEresh' || classId === 'unBeastOlgaMarie'
-    ? `${label}（${classId}）`
-    : label;
-}
 
 export function Calculator({
   master,
@@ -207,9 +187,6 @@ export function Calculator({
   const attackerSource = resolvedScenario?.attacker.source ?? 'master';
   const craftEssenceSelection = resolvedScenario?.craftEssence ?? null;
   const attacker = servants.find((candidate) => candidate.id === input.attackerId);
-  const availableClassRelations = new Set(
-    attacker ? availableTargetClassRelations(attacker.classId, master.combatRules) : [],
-  );
   const naturalAttackerLevel = attacker
     ? naturalServantLevel(attacker.rarity)
     : input.attackerLevel;
@@ -285,21 +262,7 @@ export function Calculator({
     selectedSupport,
     supportComposition,
   });
-  const concreteTargetSummary =
-    resolvedScenario === null
-      ? []
-      : [
-          ...(resolvedScenario.targetContext.class.kind === 'concrete'
-            ? [`対象クラス ${targetClassName(resolvedScenario.targetContext.class.classId)}`]
-            : []),
-          ...(resolvedScenario.targetContext.attribute.kind === 'concrete'
-            ? [`対象属性 ${resolvedScenario.targetContext.attribute.attribute}`]
-            : []),
-          ...resolvedScenario.targetContext.families.map(({ familyId }) => `対象特性 ${familyId}`),
-          ...resolvedScenario.targetContext.absentFamilies.map(
-            ({ familyId }) => `対象特性 ${familyId}ではない`,
-          ),
-        ];
+  const concreteTargetSummary = describeConcreteTarget(resolvedScenario);
   function changeManualInput(patch: Partial<DamageResolutionInput>) {
     if (scenario.mode !== 'manual') return;
     void onScenarioChange({ ...scenario, manual: { ...scenario.manual, ...patch } });
@@ -315,67 +278,6 @@ export function Calculator({
       attacker: key === 'fouAtk' ? { ...scenario.attacker, fouAtk: value } : scenario.attacker,
       explicitOverrides: { ...scenario.explicitOverrides, [key]: value },
     });
-  }
-  function changeAffinitySituation(key: 'classAffinity' | 'attributeAffinity', value: number) {
-    if (scenario.mode === 'manual') {
-      changeManualInput({ [key]: value });
-      return;
-    }
-    void onScenarioChange({
-      ...scenario,
-      targetContext: applyTargetContextCommand(
-        scenario.targetContext,
-        key === 'classAffinity'
-          ? { kind: 'setClassRelation', relation: classRelationFromMultiplier(value) }
-          : { kind: 'setAttributeRelation', relation: attributeRelationFromMultiplier(value) },
-      ),
-    });
-  }
-  function changeTargetIdentity(kind: 'class' | 'attribute', value: string) {
-    if (scenario.mode !== 'resolved') return;
-    const command =
-      kind === 'class'
-        ? {
-            kind: 'setConcreteClass' as const,
-            classId: canonicalTargetClassIdSchema.parse(value),
-          }
-        : {
-            kind: 'setConcreteAttribute' as const,
-            attribute: canonicalTargetAttributeSchema.parse(value),
-          };
-    void onScenarioChange({
-      ...scenario,
-      targetContext: applyTargetContextCommand(scenario.targetContext, command),
-    });
-  }
-  function changeTargetFamily(familyId: CanonicalTargetFamilyId, value: string) {
-    if (scenario.mode !== 'resolved') return;
-    let targetContext = scenario.targetContext;
-    if (value === 'present')
-      targetContext = applyTargetContextCommand(targetContext, {
-        kind: 'setFamily',
-        familyId,
-        enabled: true,
-      });
-    else if (value === 'absent')
-      targetContext = applyTargetContextCommand(targetContext, {
-        kind: 'setFamilyAbsent',
-        familyId,
-        absent: true,
-      });
-    else if (value === 'unspecified') {
-      targetContext = applyTargetContextCommand(targetContext, {
-        kind: 'setFamily',
-        familyId,
-        enabled: false,
-      });
-      targetContext = applyTargetContextCommand(targetContext, {
-        kind: 'setFamilyAbsent',
-        familyId,
-        absent: false,
-      });
-    } else throw new TypeError(`unknown_target_family_selection:${value}`);
-    void onScenarioChange({ ...scenario, targetContext });
   }
   function changeDamageContext(
     key: 'attackerHpPermille' | 'battlePointPhase',
@@ -1000,124 +902,13 @@ export function Calculator({
               </button>
             )}
           </div>
-          <label>
-            クラス相性の状況
-            <select
-              value={
-                resolvedScenario?.targetContext.class.kind === 'concrete'
-                  ? `class:${resolvedScenario.targetContext.class.classId}`
-                  : String(input.classAffinity)
-              }
-              onChange={(event) => {
-                const selected = event.target.value;
-                if (selected.startsWith('class:'))
-                  changeTargetIdentity('class', selected.slice('class:'.length));
-                else changeAffinitySituation('classAffinity', Number(selected));
-              }}
-            >
-              <option
-                value="2"
-                disabled={mode === 'quick' && !availableClassRelations.has('advantage2')}
-              >
-                有利（2.0倍）
-              </option>
-              <option
-                value="1.5"
-                disabled={mode === 'quick' && !availableClassRelations.has('advantage15')}
-              >
-                攻撃有利（1.5倍）
-              </option>
-              <option
-                value="1"
-                disabled={mode === 'quick' && !availableClassRelations.has('neutral')}
-              >
-                等倍（1.0倍）
-              </option>
-              <option
-                value="0.5"
-                disabled={mode === 'quick' && !availableClassRelations.has('disadvantage')}
-              >
-                不利（0.5倍）
-              </option>
-              {![0.5, 1, 1.5, 2].includes(input.classAffinity) ? (
-                <option value={String(input.classAffinity)}>
-                  直接入力（{input.classAffinity}倍）
-                </option>
-              ) : null}
-              {resolvedScenario ? (
-                <optgroup label="対象クラスを指定">
-                  {master.targetSemantics.execution.classIdentities.map(
-                    (classId: CanonicalTargetClassId) => (
-                      <option key={classId} value={`class:${classId}`}>
-                        {targetClassName(classId)}
-                      </option>
-                    ),
-                  )}
-                </optgroup>
-              ) : null}
-            </select>
-          </label>
-          <label>
-            属性相性の状況
-            <select
-              value={
-                resolvedScenario?.targetContext.attribute.kind === 'concrete'
-                  ? `attribute:${resolvedScenario.targetContext.attribute.attribute}`
-                  : String(input.attributeAffinity)
-              }
-              onChange={(event) => {
-                const selected = event.target.value;
-                if (selected.startsWith('attribute:'))
-                  changeTargetIdentity('attribute', selected.slice('attribute:'.length));
-                else changeAffinitySituation('attributeAffinity', Number(selected));
-              }}
-            >
-              <option value="1.1">有利（1.1倍）</option>
-              <option value="1">等倍（1.0倍）</option>
-              <option value="0.9">不利（0.9倍）</option>
-              {![0.9, 1, 1.1].includes(input.attributeAffinity) ? (
-                <option value={String(input.attributeAffinity)}>
-                  直接入力（{input.attributeAffinity}倍）
-                </option>
-              ) : null}
-              {resolvedScenario ? (
-                <optgroup label="対象属性を指定">
-                  {master.targetSemantics.execution.attributeIdentities.map(
-                    (attribute: CanonicalTargetAttribute) => (
-                      <option key={attribute} value={`attribute:${attribute}`}>
-                        {attribute}
-                      </option>
-                    ),
-                  )}
-                </optgroup>
-              ) : null}
-            </select>
-          </label>
-          {resolvedScenario
-            ? master.targetSemantics.execution.families.map(({ familyId }) => (
-                <label key={`target-family:${familyId}`}>
-                  対象特性 {targetFamilyLabels[familyId]}
-                  <select
-                    value={
-                      resolvedScenario.targetContext.families.some(
-                        (family) => family.familyId === familyId,
-                      )
-                        ? 'present'
-                        : resolvedScenario.targetContext.absentFamilies.some(
-                              (family) => family.familyId === familyId,
-                            )
-                          ? 'absent'
-                          : 'unspecified'
-                    }
-                    onChange={(event) => changeTargetFamily(familyId, event.target.value)}
-                  >
-                    <option value="unspecified">未指定</option>
-                    <option value="present">該当する</option>
-                    <option value="absent">該当しない</option>
-                  </select>
-                </label>
-              ))
-            : null}
+          <CalculatorTargetControls
+            master={master}
+            input={input}
+            attackerClass={attacker?.classId}
+            scenario={scenario}
+            onScenarioChange={onScenarioChange}
+          />
           {requiresAttackerHp || scenario.mode === 'resolved' ? (
             <label className="damage-context-input form-grid-wide">
               準備開始時のHP（%）
