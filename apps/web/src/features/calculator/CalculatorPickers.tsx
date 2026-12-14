@@ -95,8 +95,14 @@ export function SupportServantPicker({
     [servants],
   );
   const matches = useMemo(
-    () => new Map(eligible.map((servant) => [servant.id, fixedAllyNpChargeSkillNames(servant)])),
-    [eligible],
+    () =>
+      new Map(
+        eligible.map((servant) => [
+          servant.id,
+          fixedAllyNpChargeSkillNames(servant, builds[servant.id]?.skills),
+        ]),
+      ),
+    [eligible, builds],
   );
   const hasOwned = eligible.some((candidate) => Boolean(builds[candidate.id]?.npLevel));
   return (
