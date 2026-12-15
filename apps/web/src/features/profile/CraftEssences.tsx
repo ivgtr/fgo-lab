@@ -22,15 +22,23 @@ export function CraftEssences({
 }) {
   const [dialogOpen, setDialogOpen] = useState(false);
   const [search, setSearch] = useState('');
+  const [registeredSearch, setRegisteredSearch] = useState('');
   const names = new Map(masters.map((master) => [master.id, master.name]));
   const masterById = new Map(masters.map((master) => [master.id, master]));
-  const orderedCopies = [...copies].sort(
-    (a, b) =>
-      (names.get(a.craftEssenceId) ?? a.craftEssenceId).localeCompare(
-        names.get(b.craftEssenceId) ?? b.craftEssenceId,
-        'ja',
-      ) || a.copyId.localeCompare(b.copyId),
-  );
+  const registeredQuery = registeredSearch.trim().toLocaleLowerCase('ja');
+  const orderedCopies = copies
+    .filter((copy) =>
+      (names.get(copy.craftEssenceId) ?? copy.craftEssenceId)
+        .toLocaleLowerCase('ja')
+        .includes(registeredQuery),
+    )
+    .sort(
+      (a, b) =>
+        (names.get(a.craftEssenceId) ?? a.craftEssenceId).localeCompare(
+          names.get(b.craftEssenceId) ?? b.craftEssenceId,
+          'ja',
+        ) || a.copyId.localeCompare(b.copyId),
+    );
   const candidates = masters
     .filter((master) =>
       master.name.toLocaleLowerCase('ja').includes(search.toLocaleLowerCase('ja')),
@@ -42,6 +50,21 @@ export function CraftEssences({
       <button className="primary" onClick={() => setDialogOpen(true)}>
         DBから礼装を登録
       </button>
+      {copies.length > 0 && (
+        <div className="toolbar">
+          <label>
+            登録済み礼装を名前で検索
+            <input
+              type="search"
+              value={registeredSearch}
+              onChange={(event) => setRegisteredSearch(event.target.value)}
+            />
+          </label>
+        </div>
+      )}
+      {registeredQuery && orderedCopies.length === 0 && (
+        <p role="status">名前に一致する登録済み礼装はありません。</p>
+      )}
       <ul className="plain-list" aria-label="登録済み概念礼装">
         {orderedCopies.map((copy) => {
           const master = masterById.get(copy.craftEssenceId);

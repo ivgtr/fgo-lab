@@ -26,7 +26,7 @@ export function Growth({
   );
   const visible = filterAndSortLedger(ledger, search, category, order);
   const hasPlannedTarget = Object.values(profile.servantTargets).some((target) => target.planned);
-  const selected = ledger.find((entry) => entry.material.id === selectedId) ?? visible[0];
+  const selected = visible.find((entry) => entry.material.id === selectedId) ?? visible[0];
   const usages = new Map<string, NonNullable<typeof selected>['usages'][number]>();
   for (const usage of selected?.usages ?? []) {
     const key = JSON.stringify([usage.servantId, usage.purpose]);
@@ -88,6 +88,11 @@ export function Growth({
                 </tr>
               </thead>
               <tbody>
+                {visible.length === 0 && (
+                  <tr>
+                    <td colSpan={2}>条件に一致する素材はありません。</td>
+                  </tr>
+                )}
                 {visible.map((entry) => (
                   <tr
                     key={entry.material.id}
@@ -112,7 +117,7 @@ export function Growth({
                 ))}
               </tbody>
             </table>
-            <aside className="usage-detail" aria-label="素材の使用先">
+            <aside className="usage-detail" aria-label="素材の使用先" hidden={!selected}>
               <h2>{selected?.material.name ?? '素材を選択'}</h2>
               <ul className="plain-list">
                 {[...usages].map(([key, usage]) => {

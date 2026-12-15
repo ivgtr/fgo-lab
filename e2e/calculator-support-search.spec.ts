@@ -32,6 +32,8 @@ test('[E2E-072] find ally NP support without losing the pinned build @desktop @m
     name: /^アルトリア・キャスター .*NP配布: 希望のカリスマ/,
   });
   await expect(castoria).toBeVisible();
+  await expect(castoria).toContainText('希望のカリスマ B（味方全体 +30%）');
+  await expect(castoria).toContainText('湖の加護 A（味方単体 +20%）');
   await castoria.click();
 
   await expect(picker).toBeHidden();
