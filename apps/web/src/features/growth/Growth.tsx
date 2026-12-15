@@ -12,7 +12,7 @@ export function Growth({
 }: {
   master: MasterDataSnapshot;
   profile: ReturnType<typeof activeProfile>;
-  onOpenTargets: () => void;
+  onOpenTargets: (servantId?: string) => void;
 }) {
   const [search, setSearch] = useState('');
   const [order, setOrder] = useState<'game' | 'amount' | 'name'>('game');
@@ -27,6 +27,11 @@ export function Growth({
   const visible = filterAndSortLedger(ledger, search, category, order);
   const hasPlannedTarget = Object.values(profile.servantTargets).some((target) => target.planned);
   const selected = visible.find((entry) => entry.material.id === selectedId) ?? visible[0];
+  const usages = new Map<string, NonNullable<typeof selected>['usages'][number]>();
+  for (const usage of selected?.usages ?? []) {
+    const key = JSON.stringify([usage.servantId, usage.purpose]);
+    usages.set(key, { ...usage, amount: (usages.get(key)?.amount ?? 0) + usage.amount });
+  }
   const servantById = new Map(master.servants.map((servant) => [servant.id, servant]));
   return (
     <section>
@@ -38,7 +43,7 @@ export function Growth({
               ? '現在値と目標を確認してください。'
               : '所持・育成でサーヴァントの現在値と目標を設定してください。'}
           </p>
-          <button type="button" className="primary" onClick={onOpenTargets}>
+          <button type="button" className="primary" onClick={() => onOpenTargets()}>
             {hasPlannedTarget ? '育成目標を見直す' : '育成目標を設定する'}
           </button>
         </section>
@@ -115,20 +120,28 @@ export function Growth({
             <aside className="usage-detail" aria-label="素材の使用先" hidden={!selected}>
               <h2>{selected?.material.name ?? '素材を選択'}</h2>
               <ul className="plain-list">
-                {selected?.usages.map((usage) => (
-                  <li key={`${usage.servantId}:${usage.purpose}`}>
-                    <MasterImage
-                      src={servantById.get(usage.servantId)?.imageKey ?? null}
-                      alt=""
-                      fallback={servantById.get(usage.servantId)?.name ?? usage.servantId}
-                    />
-                    <span className="list-row-main">
-                      <strong>{servantById.get(usage.servantId)?.name ?? usage.servantId}</strong>
-                      <small>{usage.purpose}</small>
-                    </span>
-                    <strong>{usage.amount}</strong>
-                  </li>
-                ))}
+                {[...usages].map(([key, usage]) => {
+                  const servant = servantById.get(usage.servantId);
+                  const name = servant?.name ?? usage.servantId;
+                  return (
+                    <li key={key}>
+                      <MasterImage src={servant?.imageKey ?? null} alt="" fallback={name} />
+                      <span className="list-row-main">
+                        <strong>{name}</strong>
+                        <small>{usage.purpose}</small>
+                        <button
+                          type="button"
+                          className="growth-target-button"
+                          aria-label={`${name}の育成目標を開く`}
+                          onClick={() => onOpenTargets(usage.servantId)}
+                        >
+                          育成目標を開く
+                        </button>
+                      </span>
+                      <strong>{usage.amount}</strong>
+                    </li>
+                  );
+                })}
               </ul>
             </aside>
           </div>

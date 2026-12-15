@@ -45,3 +45,9 @@
     grid-template-columns: 1fr;
   }
 }
+
+.growth-target-button {
+  justify-self: start;
+  min-height: 44px;
+  margin-top: 0.25rem;
+}

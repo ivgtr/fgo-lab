@@ -236,7 +236,9 @@ export function App() {
   );
   const [recoveryFocus, setRecoveryFocus] = useState<'result' | 'error' | null>(null);
   const [calculationSessionId, setCalculationSessionId] = useState(() => crypto.randomUUID());
-  const [openTargetTab, setOpenTargetTab] = useState(false);
+  const [servantEntry, setServantEntry] = useState<{ targetTab: boolean; servantId?: string }>({
+    targetTab: false,
+  });
   const rankingHref = useRef<RankingHref>(pagePaths.ranking);
   const rememberRankingSearch = useCallback((search: Location['search']) => {
     // Location.search is empty or starts with exactly the query delimiter.
@@ -472,14 +474,15 @@ export function App() {
       deleteSupportSource(current, templateId, sourceInstanceId, now),
     );
   }
-  async function navigate(nextPage: Page, targetTab = false) {
+  async function navigate(nextPage: Page, targetTab = false, servantId?: string) {
     calculationMutation.begin();
     if (page === 'ranking') rememberRankingSearch(location.search);
     if (nextPage === 'ranking') setRankingVisited(true);
     if (page === 'calculate' && nextPage !== 'calculate') await calculationFinalizer.current?.();
     if (page !== 'calculate' && nextPage === 'calculate')
       setCalculationSessionId(crypto.randomUUID());
-    if (nextPage === 'servants') setOpenTargetTab(targetTab);
+    if (nextPage === 'servants')
+      setServantEntry(servantId ? { targetTab, servantId } : { targetTab });
     router.push(nextPage === 'ranking' ? rankingHref.current : pagePaths[nextPage]);
   }
   return (
@@ -597,7 +600,8 @@ export function App() {
               targets={profile.servantTargets}
               onChange={updateBuild}
               onTargetChange={updateTarget}
-              initialTab={openTargetTab ? 'target' : 'current'}
+              initialTab={servantEntry.targetTab ? 'target' : 'current'}
+              initialServantId={servantEntry.servantId}
             />
           )}{' '}
           {page === 'ce' && (
@@ -627,7 +631,7 @@ export function App() {
             <Growth
               master={currentMaster}
               profile={profile}
-              onOpenTargets={() => void navigate('servants', true)}
+              onOpenTargets={(servantId) => void navigate('servants', true, servantId)}
             />
           )}{' '}
           {page === 'data' && (

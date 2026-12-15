@@ -79,6 +79,7 @@ export function Servants({
   onChange,
   onTargetChange,
   initialTab = 'current',
+  initialServantId,
 }: {
   servants: ServantMaster[];
   builds: Record<string, ServantBuild>;
@@ -86,6 +87,7 @@ export function Servants({
   onChange: (servantId: string, patch: Partial<ServantBuild>) => Promise<void>;
   onTargetChange: (servantId: string, patch: Partial<ServantTarget>) => Promise<void>;
   initialTab?: 'current' | 'target';
+  initialServantId?: string | undefined;
 }) {
   const generatedId = useId();
   const [tab, setTab] = useState<'current' | 'target'>(initialTab);
@@ -110,8 +112,8 @@ export function Servants({
     [servants, effectKinds, effectSource, matchAllEffects],
   );
   const [sortOrder, setSortOrder] = useState<SortOrder>('master');
-  const [selectedId, setSelectedId] = useState(servants[0]?.id ?? '');
-  const [mobileDetailOpen, setMobileDetailOpen] = useState(false);
+  const [selectedId, setSelectedId] = useState(initialServantId ?? servants[0]?.id ?? '');
+  const [mobileDetailOpen, setMobileDetailOpen] = useState(Boolean(initialServantId));
   const filterButtonRef = useRef<HTMLButtonElement>(null);
   const planFiltered = servants.filter(
     (candidate) =>
