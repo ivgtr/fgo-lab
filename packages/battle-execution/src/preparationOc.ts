@@ -320,7 +320,15 @@ export function executePreparationOc(args: {
   >();
   if (args.activateFormKey !== undefined)
     steps.push({ kind: 'activateForm', formKey: args.activateFormKey });
-  if (args.npUse) steps.push({ kind: 'npUse', actor: 'attacker', ...args.npUse });
+  if (args.npUse)
+    steps.push({
+      kind: 'npUse',
+      actor: 'attacker',
+      ...args.npUse,
+      ...(args.terminalNp && args.context.externalStages !== undefined
+        ? { externalStages: args.context.externalStages }
+        : {}),
+    });
   const witnesses = Object.fromEntries(
     Object.entries(args.context.canonicalInputValues ?? {})
       .filter(([key]) => key.startsWith('oc:proc:'))

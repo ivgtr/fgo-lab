@@ -243,6 +243,9 @@ export function resolveScenarioPreparationOutcome(
             },
           }
         : {}),
+      ...(preparation.externalStages !== undefined
+        ? { externalStages: preparation.externalStages }
+        : {}),
       ...(preparation.initialOvercharge === undefined
         ? {}
         : { initialOvercharge: preparation.initialOvercharge }),

@@ -680,6 +680,7 @@ export function createAttackerPreparationContext(
     resourceSemantics,
     npLevel: scenario.attacker.npLevel as PreparationExecutionContext['npLevel'],
     initialGauge,
+    ...(options.externalStages !== undefined ? { externalStages: options.externalStages } : {}),
     overcharge: options.initialOvercharge ?? scenario.initialOvercharge,
     canonicalInputValues: Object.fromEntries(
       Object.entries(scenario.canonicalInputValues).map(([key, value]) => [key, value.value]),

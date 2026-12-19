@@ -99,6 +99,8 @@ export interface NpOcUseReceipt {
   actionId: string;
   gaugeBefore: number;
   baseOc: number;
+  /** External OC assumption for a terminal NP, separate from consumed in-battle boosts. */
+  externalStages?: number;
   boostTotal: number;
   effectiveOc: number;
   participatingInstances: readonly number[];
@@ -111,10 +113,15 @@ export interface NpOcUseReceipt {
   })[];
 }
 
+function validExternalStages(value: number) {
+  return Number.isInteger(value) && value >= 0 && value <= 4;
+}
 export function isConsistentNpOcUseReceipt(receipt: NpOcUseReceipt): boolean {
   return (
     receipt.baseOc === deriveBaseOvercharge(DEFAULT_NP_RESOURCE_SEMANTICS, receipt.gaugeBefore) &&
-    receipt.effectiveOc === Math.min(5, receipt.baseOc + receipt.boostTotal) &&
+    validExternalStages(receipt.externalStages ?? 0) &&
+    receipt.effectiveOc ===
+      Math.min(5, receipt.baseOc + receipt.boostTotal + (receipt.externalStages ?? 0)) &&
     new Set(receipt.participatingInstances).size === receipt.participatingInstances.length &&
     new Set(receipt.excludedInstances).size === receipt.excludedInstances.length &&
     receipt.excludedInstances.every((id) => receipt.participatingInstances.includes(id)) &&
@@ -193,7 +200,7 @@ export type OcActionStep =
       procWitness?: 0 | 1;
     }
   | { kind: 'removalResistance'; actor: string; formKey?: string }
-  | { kind: 'npUse'; actor: string; gaugeBefore: number; baseOc: number }
+  | { kind: 'npUse'; actor: string; gaugeBefore: number; baseOc: number; externalStages?: number }
   | { kind: 'reject'; status: 'invalid' | 'unsupported' | 'inputRequired'; reason: string };
 export interface OcActionOutcome {
   step: number;
@@ -401,6 +408,7 @@ export function executeOcAction(
         if (state.receipts.some((receipt) => receipt.actionId === actionId))
           return reject('invalid', 'duplicateNpUseInAction');
         if (
+          !validExternalStages(step.externalStages ?? 0) ||
           !Number.isInteger(step.baseOc) ||
           step.baseOc < 1 ||
           step.baseOc > 3 ||
@@ -434,7 +442,8 @@ export function executeOcAction(
                 included: ocApplicationParticipates(instance.decision),
                 usesBefore: instance.uses,
               })),
-              effectiveOc: Math.min(5, step.baseOc + boostTotal),
+              ...(step.externalStages ? { externalStages: step.externalStages } : {}),
+              effectiveOc: Math.min(5, step.baseOc + boostTotal + (step.externalStages ?? 0)),
               participatingInstances: participating.map(({ instanceId }) => instanceId),
               excludedInstances: participating
                 .filter(({ decision }) => !ocApplicationParticipates(decision))

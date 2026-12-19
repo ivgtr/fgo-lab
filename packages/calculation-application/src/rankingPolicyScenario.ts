@@ -5,6 +5,7 @@ import { createStaticAttackProfiles } from './attackProfile';
 import {
   compileRankingCandidateSpaces,
   iterateRankingCandidateSpace,
+  type FixedOpponent,
   type RankingCandidateSpace,
   type RankingCandidate,
 } from './rankingCandidateSpace';
@@ -14,6 +15,7 @@ export interface RankingCandidateDescriptor extends RankingCandidate {
   baselineInputDeviation: number;
 }
 export interface RankingExecutionPlan {
+  externalStages?: number;
   basis: ResolvedRankingBasis;
   candidateDescriptors: Iterable<RankingCandidateDescriptor>;
   candidateSpaces: readonly RankingCandidateSpace[];
@@ -27,9 +29,10 @@ export function compileRankingExecutionPlan(
   master: MasterDataSnapshot,
   profile: RankingProfileInput,
   conditions: RankingPolicyConditions,
+  opponent?: FixedOpponent,
 ): RankingExecutionPlan {
-  const candidateConditions = structuredClone(conditions);
-  const selection = compileRankingSelection(candidateConditions);
+  const candidateConditions = { ...structuredClone(conditions), ...(opponent ? { opponent } : {}) };
+  const selection = compileRankingSelection(conditions);
   if (selection.status === 'invalid') throw new TypeError(selection.reason);
   const basis = resolveRankingBasis(servant, profile, selection.selection);
   const candidateSpaces = compileRankingCandidateSpaces(

@@ -92,6 +92,7 @@ export class PreparationExecutionSession {
       scenario: { ...scenario, preNoblePhantasmPlan: undefined },
       initialGauge,
       initialMaximumHp: options.initialMaximumHp,
+      externalStages: options.externalStages,
       initialOvercharge: options.initialOvercharge,
       initialBattlePointPoints: options.initialBattlePointPoints,
       policy: options.policy,
@@ -112,6 +113,7 @@ export class PreparationExecutionSession {
       callerOptions.stochasticSelection = options.stochasticSelection;
     if (options.initialMaximumHp !== undefined)
       callerOptions.initialMaximumHp = options.initialMaximumHp;
+    if (options.externalStages !== undefined) callerOptions.externalStages = options.externalStages;
     if (options.initialOvercharge !== undefined)
       callerOptions.initialOvercharge = options.initialOvercharge;
     if (options.initialBattlePointPoints !== undefined)

@@ -54,7 +54,10 @@ export function evaluateRankingCandidateBatch(
       descriptor.scenario,
       master,
       descriptor.contributionPolicy,
-      { initialNpGauge: descriptor.evidence.startNpGauge },
+      {
+        initialNpGauge: descriptor.evidence.startNpGauge,
+        ...(plan.externalStages !== undefined ? { externalStages: plan.externalStages } : {}),
+      },
       captureExecutionObservation,
       damageCache,
       session,

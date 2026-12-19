@@ -46,6 +46,7 @@ export interface PreparationExecutionContext {
   resourceSemantics: CanonicalNpResourceSemantics;
   npLevel: NpResourceState['npLevel'];
   initialGauge: number;
+  externalStages?: number;
   overcharge: 1 | 2 | 3 | 4 | 5;
   stackInputs?: readonly StackInputDefinition[];
   canonicalInputValues?: Readonly<Record<string, number>>;
@@ -254,6 +255,7 @@ export interface PreparationContextOptions {
   stochasticSelection?: StochasticSelection;
   master?: MasterDataSnapshot;
   initialMaximumHp?: number;
+  externalStages?: number;
   initialOvercharge?: 1 | 2 | 3 | 4 | 5;
   policy?: PreparationExecutionContext['policy'];
   initialBattlePointPoints?: Readonly<Record<string, number>>;
