@@ -50,10 +50,11 @@ import { useProfileCollection } from './useProfileCollection';
 import { createCalculationMutationGate, type UpdateActiveProfile } from './portableDraft';
 
 export type Page =
-  'home' | 'calculate' | 'ranking' | 'servants' | 'ce' | 'support' | 'growth' | 'data';
+  'home' | 'calculate' | 'versus' | 'ranking' | 'servants' | 'ce' | 'support' | 'growth' | 'data';
 const pagePaths = {
   home: '/',
   calculate: '/calculator',
+  versus: '/versus',
   ranking: '/ranking',
   servants: '/servants',
   ce: '/craft-essences',
@@ -74,6 +75,7 @@ const CalculatorRoute = lazy(async () => ({
 const HomeRoute = lazy(async () => ({
   default: (await import('./HomeRoute')).HomeRoute,
 }));
+const Versus = lazy(async () => ({ default: (await import('../features/versus/Versus')).Versus }));
 const RankingRoute = lazy(async () => ({
   default: (await import('./RankingRoute')).RankingRoute,
 }));
@@ -98,6 +100,7 @@ function pageFromPathname(pathname: string): Page | null {
 const nav: readonly [Page, ReturnType<typeof t>][] = [
   ['home', t('nav.home')],
   ['calculate', t('nav.calculate')],
+  ['versus', t('nav.versus')],
   ['ranking', t('nav.ranking')],
   ['servants', t('nav.servants')],
   ['ce', t('nav.ce')],
@@ -108,6 +111,7 @@ const nav: readonly [Page, ReturnType<typeof t>][] = [
 const mainNav: readonly Page[] = [
   'home',
   'calculate',
+  'versus',
   'ranking',
   'servants',
   'ce',
@@ -574,6 +578,43 @@ export function App() {
               calculationMutation={calculationMutation}
             />
           )}{' '}
+          {page === 'versus' && (
+            <Versus
+              master={currentMaster}
+              builds={profile.servantBuilds}
+              onCalculate={async (input) => {
+                const token = calculationMutation.begin();
+                const {
+                  createCalculatorPortableRequest,
+                  currentCalculationVersionContext,
+                  executePortableCalculation,
+                } = await import('@fgo-lab/calculation-application');
+                const request = createCalculatorPortableRequest(
+                  { mode: 'manual', manual: input },
+                  currentCalculationVersionContext(currentMaster),
+                );
+                const result = executePortableCalculation(request, currentMaster);
+                if (result.status !== 'executed') throw new Error('invalid_manual_input');
+                const { startPortableDraft } = await import('./portableDraft');
+                const outcome = await startPortableDraft({
+                  request,
+                  result: result.execution.result,
+                  updateActiveProfile,
+                  setCalculation,
+                  setCalculationSessionId,
+                  mutationToken: token,
+                  isCurrent: calculationMutation.isCurrent,
+                  signal: calculationMutation.signalFor(token),
+                });
+                if (
+                  outcome.status === 'committed' &&
+                  outcome.published &&
+                  calculationMutation.isCurrent(token)
+                )
+                  router.push(pagePaths.calculate);
+              }}
+            />
+          )}
           {(rankingVisited || page === 'ranking') && (
             <div hidden={page !== 'ranking'}>
               <RankingRoute
@@ -678,6 +719,7 @@ export function App() {
 function BottomNav({ page, setPage }: { page: Page; setPage: (page: Page) => void }) {
   const [moreOpen, setMoreOpen] = useState(false);
   const morePages: readonly [Page, string][] = [
+    ['versus', '対敵火力'],
     ['ranking', '火力ランキング'],
     ['ce', '概念礼装'],
     ['support', '支援条件'],

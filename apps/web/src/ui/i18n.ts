@@ -2,6 +2,7 @@ const ja = {
   'app.name': 'FGO Lab',
   'nav.home': 'ホーム',
   'nav.calculate': 'ダメージ計算',
+  'nav.versus': '対敵火力',
   'nav.ranking': '火力ランキング',
   'nav.servants': '所持・育成',
   'nav.ce': '概念礼装',

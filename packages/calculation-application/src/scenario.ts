@@ -443,6 +443,7 @@ export type ScenarioPreparationOutcome =
 export interface CalculationPreparationOptions {
   stochasticSelection?: StochasticSelection;
   initialNpGauge?: number;
+  externalStages?: number;
   /** Effective starting OC selected by the execution intent. */
   initialOvercharge?: 1 | 2 | 3 | 4 | 5;
   /** Internal witness selected from the user's phase intent; never persisted. */

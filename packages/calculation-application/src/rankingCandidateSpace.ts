@@ -65,6 +65,17 @@ import { referencedRankingTargetFamilies } from './rankingWorldDomain';
 import { compileRankingWorldObservationPlan } from './rankingWorldObservation';
 import { analyzeRankingWorldDomain } from './rankingWorldQuotient';
 
+export interface FixedOpponent {
+  context: ResolvedScenario['targetContext'];
+  traits: readonly string[];
+  rarity?: number;
+  skills: readonly number[];
+}
+type ComparisonConditions = Pick<
+  RankingPolicyConditions,
+  'classAffinity' | 'selfBuffs' | 'conditionalEffects' | 'initialOvercharge'
+> & { opponent?: FixedOpponent };
+
 export const MAX_RANKING_CANDIDATES_PER_ATTACK_PROFILE = 4_096;
 
 export type CandidateSpaceIssue =
@@ -192,6 +203,7 @@ function worldTraitFacts(conditions: readonly (ConditionExpression | null)[]): r
 function materializeFixedRankingWorld(
   scenario: ResolvedScenario,
   semantics: StaticRankingSemantics,
+  enemy?: FixedOpponent,
 ): ResolvedScenario {
   const owned = new Set(
     semantics.inputDefinitions.flatMap((definition) =>
@@ -207,7 +219,12 @@ function materializeFixedRankingWorld(
     return [
       {
         decisionKey: `ranking:${scope}:${trait}`,
-        fact: { kind: 'trait' as const, scope, trait, present: false },
+        fact: {
+          kind: 'trait' as const,
+          scope,
+          trait,
+          present: scope === 'target' && !!enemy?.traits.includes(trait),
+        },
       },
     ];
   });
@@ -276,10 +293,7 @@ function compileProgramDomain(input: {
   servant: ServantMaster;
   master: MasterDataSnapshot;
   basis: ResolvedRankingBasis;
-  conditions: Pick<
-    RankingPolicyConditions,
-    'classAffinity' | 'selfBuffs' | 'conditionalEffects' | 'initialOvercharge'
-  >;
+  conditions: ComparisonConditions;
   program: AdmittedStaticRankingPreparationProgram;
 }): Omit<ProgramCandidateDomain, 'upperBound'> {
   const { servant, master, basis, conditions, program } = input;
@@ -289,11 +303,14 @@ function compileProgramDomain(input: {
     throw new UnsupportedStaticSemantics(
       semantics.unsupported.map(({ projectionKey }) => projectionKey),
     );
-  const active = conditions.conditionalEffects === 'satisfied';
+  const active = !conditions.opponent && conditions.conditionalEffects === 'satisfied';
+  const enemy = conditions.opponent;
   const base = materializeFixedRankingWorld(
     createRankingBaseScenario(servant, master, basis, conditions, program.initialFormId),
     semantics,
+    enemy,
   );
+  if (enemy) base.targetContext = enemy.context;
   const initialHp = active ? resolveInitialMaximumHp(base, master) : null;
   const hpAttackVariant = findNoblePhantasmVariant(
     servant,
@@ -368,7 +385,7 @@ function compileProgramDomain(input: {
   const inputDomains = createCanonicalInputValueDomains(
     semantics.inputDefinitions,
     semantics.conditions,
-    conditions.conditionalEffects,
+    active ? 'satisfied' : 'baseline',
     semantics.stackWitnesses,
     new Map([
       ...(populationIndependent
@@ -447,17 +464,23 @@ export function compileRankingCandidateSpaces(
   servant: ServantMaster,
   master: MasterDataSnapshot,
   basis: ResolvedRankingBasis,
-  conditions: Pick<
-    RankingPolicyConditions,
-    'classAffinity' | 'selfBuffs' | 'conditionalEffects' | 'initialOvercharge'
-  >,
+  conditions: ComparisonConditions,
   attackProfiles: readonly AttackProfile[],
 ): readonly RankingCandidateSpace[] {
   let programs: readonly AdmittedStaticRankingPreparationProgram[];
   let unsupportedAttackProfileKeys: ReadonlySet<string> = new Set();
   try {
     const admission = compileCandidateLocalActionAdmission(
-      compileStaticRankingPreparationPrograms(servant, basis.skillLevels),
+      compileStaticRankingPreparationPrograms(servant, basis.skillLevels).filter(
+        (program) =>
+          !conditions.opponent ||
+          program.commands.every(
+            (command) =>
+              command.kind === 'executeAttackNoblePhantasm' ||
+              (command.kind === 'useSkillSlot' &&
+                conditions.opponent?.skills.includes(command.slot)),
+          ),
+      ),
       conditions,
       {
         semantics: master.npResourceSemantics,
@@ -557,10 +580,7 @@ export function compileRankingCandidateSpaces(
 }
 
 function* iterateProgramCandidates(input: {
-  conditions: Pick<
-    RankingPolicyConditions,
-    'classAffinity' | 'selfBuffs' | 'conditionalEffects' | 'initialOvercharge'
-  >;
+  conditions: ComparisonConditions;
   policyKey: string;
   attackProfile: AttackProfile;
   domain: ProgramCandidateDomain;
@@ -605,7 +625,11 @@ function* iterateProgramCandidates(input: {
       scenario.canonicalInputValues[definition.key] = {
         kind: 'integer',
         value,
-        origin: resolveCanonicalInputOrigin(conditions.conditionalEffects, value, definition),
+        origin: resolveCanonicalInputOrigin(
+          conditions.opponent ? 'baseline' : conditions.conditionalEffects,
+          value,
+          definition,
+        ),
       };
     }
     const physicalTarget = target ?? domain.baselineTarget;
@@ -614,9 +638,14 @@ function* iterateProgramCandidates(input: {
     scenario = materializeRankingField(
       scenario,
       field,
-      conditions.conditionalEffects === 'satisfied',
+      !conditions.opponent && conditions.conditionalEffects === 'satisfied',
     );
-    scenario = materializeRankingQuantity(scenario, quantity);
+    scenario = materializeRankingQuantity(
+      scenario,
+      conditions.opponent?.rarity === undefined
+        ? quantity
+        : { ...quantity, values: { ...quantity.values, targetRarity: conditions.opponent.rarity } },
+    );
     const evidence: RankingCandidateEvidence = {
       policyKey,
       attackProfileKey: attackProfileKey(attackProfile),
@@ -649,10 +678,7 @@ function* iterateProgramCandidates(input: {
 }
 
 export function* iterateRankingCandidateSpace(input: {
-  conditions: Pick<
-    RankingPolicyConditions,
-    'classAffinity' | 'selfBuffs' | 'conditionalEffects' | 'initialOvercharge'
-  >;
+  conditions: ComparisonConditions;
   space: Extract<RankingCandidateSpace, { status: 'ready' }>;
 }): Generator<RankingCandidate> {
   let count = 0;

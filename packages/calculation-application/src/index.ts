@@ -45,3 +45,4 @@ export {
   isConsistentNpOcUseReceipt,
   type AppliedPreparationAction,
 } from '@fgo-lab/battle-execution';
+export * from './versus';
