@@ -1,0 +1,114 @@
+name: Historical Atlas fixture replay (PR 21)
+
+on:
+  pull_request:
+    branches: [main]
+    types: [synchronize]
+
+permissions:
+  contents: read
+
+jobs:
+  historical-replay:
+    if: github.event.pull_request.number == 21 && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: atlas_audit
+          POSTGRES_USER: atlas_audit
+          POSTGRES_PASSWORD: atlas_audit
+        ports: [5432:5432]
+        options: >-
+          --health-cmd "pg_isready -U atlas_audit -d atlas_audit"
+          --health-interval 10s --health-timeout 5s --health-retries 5
+      redis:
+        image: redis:7-alpine
+        ports: [6379:6379]
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 10s --health-timeout 5s --health-retries 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11.20.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.13'
+      - run: pnpm install --frozen-lockfile
+      - name: Replay the pinned historical inputs and issue an unpublished candidate
+        env:
+          RAW_SHA: 0dc8727576f8c1a99fbe51339246ffabd62309b3
+          API_SHA: 35cadc444e20c78cc60e56082ad1b64607d4d2e2
+        run: |
+          set -euo pipefail
+          work="$(mktemp -d "$RUNNER_TEMP/atlas-historical.XXXXXXXX")"
+          root="$PWD"
+          fixture=packages/test-fixtures/atlas-observed-jp-20261013.tar.gz
+          printf '%s  %s\n' a8b19b5df248d402cc15be2069b7d3b633e8d910d5f77c890e6b5ff53b950892 "$fixture" | sha256sum -c
+          mkdir "$work/observed" "$work/exporter-home"
+          tar -xzf "$fixture" -C "$work/observed"
+          git init -q "$work/raw"
+          git -C "$work/raw" fetch --depth=1 https://git.atlasacademy.io/atlasacademy/fgo-game-data.git "$RAW_SHA"
+          git -C "$work/raw" checkout -q --detach "$RAW_SHA"
+          git init -q "$work/exporter"
+          git -C "$work/exporter" fetch --depth=1 https://github.com/atlasacademy/fgo-game-data-api.git "$API_SHA"
+          git -C "$work/exporter" checkout -q --detach "$API_SHA"
+
+          python -I - "$work" <<'PY'
+          import json
+          import re
+          import sys
+          from pathlib import Path
+
+          root = Path(sys.argv[1])
+          refs = list((root / "observed" / "referenced_skills").iterdir())
+          assert len(refs) == 25 and all(re.fullmatch(r"[1-9][0-9]*\.json", p.name) for p in refs)
+          (root / "reference-ids.json").write_text(json.dumps(sorted(int(p.stem) for p in refs)))
+          config = {
+              "data": {"JP": {
+                  "gamedata": str(root / "raw"),
+                  "postgresdsn": "postgresql://atlas_audit:atlas_audit@127.0.0.1:5432/atlas_audit",
+              }},
+              "redisdsn": "redis://127.0.0.1:6379/0",
+              "redis_prefix": "fgo_lab_atlas_audit",
+              "clear_redis_cache": True,
+              "write_postgres_data": True,
+              "write_redis_data": False,
+              "skip_script_fulltext": True,
+              "export_all_nice": False,
+              "asset_url": "https://static.atlasacademy.io",
+          }
+          with (root / "exporter" / "config.json").open("x") as stream:
+              json.dump(config, stream)
+          PY
+
+          isolated=(env -i "PATH=$PATH" "HOME=$work/exporter-home" PIP_CONFIG_FILE=/dev/null LANG=C.UTF-8)
+          "${isolated[@]}" python -I -m venv "$work/venv"
+          (
+            cd "$work/exporter"
+            "${isolated[@]}" "$work/venv/bin/python" -I -m pip install --disable-pip-version-check -r requirements.txt
+            "${isolated[@]}" "$work/venv/bin/python" -I "$root/apps/data-audit/replay_atlas_exports.py" \
+              --raw-repo "$work/raw" --raw-commit "$RAW_SHA" --api-commit "$API_SHA" \
+              --reference-ids "$work/reference-ids.json"
+          )
+          fingerprint="$(node scripts/atlas-contract-fingerprint.mjs --check)"
+          pnpm --filter @fgo-lab/data-audit issue-certificate \
+            "$work/raw" "$work/exporter" "$work/observed" "$work/exporter/export/JP" \
+            "$fingerprint" 1 "$RUNNER_TEMP/atlas-historical-candidate.json"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: atlas-historical-candidate
+          path: ${{ runner.temp }}/atlas-historical-candidate.json
+          if-no-files-found: error
+          retention-days: 3
